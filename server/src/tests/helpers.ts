@@ -1,11 +1,17 @@
 import request, { type Response } from "supertest";
-import { Role } from "../generated/prisma/enums.js";
+import { Role, Difficulty } from "../generated/prisma/enums.js";
 import { hashPassword } from "../lib/password.js";
 import { prisma } from "../lib/prisma.js";
 import app from "../app.js";
 import { env } from "../config/env.js";
 
 export async function clearDatabase() {
+  await prisma.runAnswer.deleteMany();
+  await prisma.quizRun.deleteMany();
+  await prisma.option.deleteMany();
+  await prisma.question.deleteMany();
+  await prisma.resource.deleteMany();
+  await prisma.category.deleteMany();
   await prisma.refreshToken.deleteMany();
   await prisma.user.deleteMany();
 }
@@ -45,13 +51,13 @@ export async function loginTestUser(
     email: "test1@example.com",
     password: "password12345",
   },
-  role?: Role
+  role?: Role,
 ) {
   const user = await createTestUser({
     email: credentials.email,
     password: credentials.password,
     displayName: "Test1",
-    role
+    role,
   });
 
   const response = await request(app)
@@ -84,6 +90,67 @@ export function postLogout(
   if (rawToken !== undefined) req.set("Cookie", `refresh_token=${rawToken}`);
   if (origin !== null) req.set("Origin", origin);
   return req;
+}
+
+let categoryCounter = 0;
+export async function createTestCategory(
+  overrides: {
+    slug?: string;
+    name?: string;
+    description?: string;
+    sortOrder?: number;
+    isActive?: boolean;
+  } = {},
+) {
+  categoryCounter += 1;
+  return prisma.category.create({
+    data: {
+      slug: overrides.slug ?? `test-category-${categoryCounter}`,
+      name: overrides.name ?? `Test category ${categoryCounter}`,
+      description: overrides.description ?? `Test category description`,
+      sortOrder: overrides.sortOrder ?? 0,
+      isActive: overrides.isActive ?? true,
+    },
+  });
+}
+
+let questionCounter = 0;
+export async function createTestQuestion(
+  categoryId: string,
+  overrides: {
+    prompt?: string;
+    explanation?: string;
+    difficulty?: Difficulty;
+    isActive?: boolean;
+    options?: Array<{ text: string; isCorrect: boolean; position?: number }>;
+  } = {},
+) {
+  questionCounter += 1;
+
+  const rawOptions = overrides.options ?? [
+    { text: "Option A", isCorrect: true, position: 1 },
+    { text: "Option B", isCorrect: false, position: 2 },
+  ];
+
+  const optionsData = rawOptions.map((opt, index) => ({
+    text: opt.text,
+    isCorrect: opt.isCorrect,
+    position: opt.position ?? index + 1,
+  }));
+
+  return prisma.question.create({
+    data: {
+      categoryId,
+      prompt: overrides.prompt ?? `Test question ${questionCounter}?`,
+      explanation: overrides.explanation ?? `Explanation ${questionCounter}`,
+      difficulty: overrides.difficulty ?? "MEDIUM",
+      isActive: overrides.isActive ?? true,
+      options: {
+        create: optionsData,
+      },
+    },
+    include: { options: true },
+  });
 }
 
 export { prisma };

@@ -17,3 +17,19 @@ export const validate = <T extends z.ZodType>(schema: T) => {
     next();
   };
 };
+
+export const validateParams = <T extends z.ZodType>(schema: T) => {
+  return (req: Request, res: Response, next: NextFunction) => {
+    const result = schema.safeParse(req.params);
+
+    if (!result.success) {
+      const formattedErrors = result.error.issues.map((issue) => ({
+        field: issue.path.join("."),
+        message: issue.message,
+      }));
+      return next(validationFailed(formattedErrors));
+    }
+    req.params = result.data as Request["params"];
+    next();
+  };
+};

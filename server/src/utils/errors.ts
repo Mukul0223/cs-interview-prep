@@ -35,3 +35,7 @@ export const forbidden = () =>
     "FORBIDDEN",
     "You do not have permission to perform this action.",
   );
+
+export const slugTaken = () =>
+  new ApiError(409, "SLUG_TAKEN", "Slug already taken");
+export const notFound = () => new ApiError(404, "NOT_FOUND", "Not Found");

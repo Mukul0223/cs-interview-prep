@@ -13,6 +13,58 @@ const seedEnvSchema = z.object({
   ADMIN_PASSWORD: z.string().min(12).max(128),
 });
 
+const INITIAL_CATEGORIES = [
+  {
+    slug: "dsa",
+    name: "Data Structures & Algorithms",
+    description:
+      "Arrays, trees, graphs, dynamic programming, and algorithmic complexity.",
+    sortOrder: 1,
+  },
+  {
+    slug: "system-design",
+    name: "System Design",
+    description:
+      "Scalability, caching, load balancing, message queues, and distributed systems.",
+    sortOrder: 2,
+  },
+  {
+    slug: "databases-sql",
+    name: "Databases & SQL",
+    description:
+      "Relational schema design, indexing, transactions, isolation levels, and queries.",
+    sortOrder: 3,
+  },
+  {
+    slug: "operating-systems",
+    name: "Operating Systems",
+    description:
+      "Processes, threads, CPU scheduling, synchronization, and memory management.",
+    sortOrder: 4,
+  },
+] as const;
+
+async function seedCategories() {
+  for (const category of INITIAL_CATEGORIES) {
+    await prisma.category.upsert({
+      where: { slug: category.slug },
+      update: {},
+      create: {
+        slug: category.slug,
+        name: category.name,
+        description: category.description,
+        sortOrder: category.sortOrder,
+        isActive: true,
+      },
+    });
+  }
+
+  logger.info("Seeded default categories", {
+    count: INITIAL_CATEGORIES.length,
+    slugs: INITIAL_CATEGORIES.map((c) => c.slug),
+  });
+}
+
 async function main() {
   const parsed = seedEnvSchema.safeParse({
     ADMIN_EMAIL: process.env.ADMIN_EMAIL,
@@ -50,6 +102,8 @@ async function main() {
       userId: user.id,
     });
   }
+
+  await seedCategories();
 }
 
 main()

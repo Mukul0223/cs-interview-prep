@@ -3,8 +3,10 @@ import cors from "cors";
 import helmet from "helmet";
 import { env } from "./config/env.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
-import authRouter from "./routes/auth.js";
 import cookieParser from "cookie-parser";
+import authRouter from "./routes/auth.js";
+import categoryRouter from "./routes//categories.js";
+import adminRouter from "./routes/admin/index.js";
 
 const app = express();
 
@@ -17,6 +19,8 @@ app.get("/api/v1/health", (req, res) => {
   res.status(200).json({ status: "ok" });
 });
 app.use("/api/v1/auth", authRouter);
+app.use("/api/v1/categories", categoryRouter);
+app.use("/api/v1/admin", adminRouter);
 
 app.use(notFound);
 app.use(errorHandler);
