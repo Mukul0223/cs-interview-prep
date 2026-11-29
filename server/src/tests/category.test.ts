@@ -67,20 +67,24 @@ describe("GET /category", () => {
     });
   });
 
-  it("admin view includes inactive categories (GET /admin/categories)", async () => {
+  it("admin view includes inactive categories ordered by sortOrder with questionCount (GET /admin/categories)", async () => {
     const activeCat = await createTestCategory({
       slug: "active-cat",
       name: "Active Category",
-      sortOrder: 1,
+      sortOrder: 2,
       isActive: true,
     });
 
     const inactiveCat = await createTestCategory({
       slug: "inactive-cat",
       name: "Inactive Category",
-      sortOrder: 2,
+      sortOrder: 1,
       isActive: false,
     });
+
+    await createTestQuestion(activeCat.id, { isActive: true });
+    await createTestQuestion(activeCat.id, { isActive: false });
+    await createTestQuestion(inactiveCat.id, { isActive: true });
 
     const { accessToken } = await loginTestUser(undefined, "ADMIN");
     const res = await request(app)
@@ -88,9 +92,23 @@ describe("GET /category", () => {
       .set("Authorization", `Bearer ${accessToken}`);
 
     expect(res.status).toBe(200);
-    const ids = res.body.category.map((c: { id: string }) => c.id);
-    expect(ids).toContain(activeCat.id);
-    expect(ids).toContain(inactiveCat.id);
+    expect(res.body.categories).toHaveLength(2);
+
+    expect(res.body.categories[0]).toMatchObject({
+      id: inactiveCat.id,
+      slug: "inactive-cat",
+      isActive: false,
+      sortOrder: 1,
+      questionCount: 1,
+    });
+
+    expect(res.body.categories[1]).toMatchObject({
+      id: activeCat.id,
+      slug: "active-cat",
+      isActive: true,
+      sortOrder: 2,
+      questionCount: 1,
+    });
   });
 
   it("returns 201 and the expected response shape", async () => {
@@ -114,6 +132,7 @@ describe("GET /category", () => {
       description: "Processes, threads, scheduling, and memory",
       sortOrder: 3,
       isActive: true,
+      questionCount: 0,
     });
   });
 
@@ -149,6 +168,21 @@ describe("GET /category", () => {
     expect(payloadText).toMatch(/slug/i);
   });
 
+  it("returns 400 when sortOrder is a non-integer like 1.5", async () => {
+    const { accessToken } = await loginTestUser(undefined, "ADMIN");
+    const res = await request(app)
+      .post("/api/v1/admin/categories")
+      .send({
+        slug: "decimal-sort-order",
+        name: "Decimal Sort Order",
+        description: "Non-integer sortOrder should fail validation",
+        sortOrder: 1.5,
+      })
+      .set("Authorization", `Bearer ${accessToken}`);
+
+    expect(res.status).toBe(400);
+  });
+
   it("removes the category from the public list when isActive is set to false", async () => {
     const category = await createTestCategory({
       slug: "toggle-active",
@@ -163,9 +197,14 @@ describe("GET /category", () => {
       .send({ isActive: false });
 
     expect(patchRes.status).toBe(200);
+    expect(patchRes.body.category).toMatchObject({
+      id: category.id,
+      isActive: false,
+      questionCount: 0,
+    });
 
     const publicRes = await request(app).get("/api/v1/categories");
-    const list = publicRes.body.category ?? publicRes.body.categories ?? [];
+    const list = publicRes.body.categories ?? [];
     expect(list.some((c: { id: string }) => c.id === category.id)).toBe(false);
   });
 

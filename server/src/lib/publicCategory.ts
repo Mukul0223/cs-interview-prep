@@ -15,7 +15,7 @@ export type PublicCategory = {
   questionCount: number;
 };
 
-type CategoryWithActiveCount = Prisma.CategoryGetPayload<{
+type PublicCategoryWithActiveCount = Prisma.CategoryGetPayload<{
   select: typeof publicCategorySelect;
 }> & {
   _count: {
@@ -23,7 +23,9 @@ type CategoryWithActiveCount = Prisma.CategoryGetPayload<{
   };
 };
 
-export function toPublicCategory(row: CategoryWithActiveCount): PublicCategory {
+export function toPublicCategory(
+  row: PublicCategoryWithActiveCount,
+): PublicCategory {
   return {
     id: row.id,
     slug: row.slug,

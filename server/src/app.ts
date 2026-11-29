@@ -5,7 +5,7 @@ import { env } from "./config/env.js";
 import { errorHandler, notFound } from "./middleware/errorHandler.js";
 import cookieParser from "cookie-parser";
 import authRouter from "./routes/auth.js";
-import categoryRouter from "./routes//categories.js";
+import categoryRouter from "./routes/categories.js";
 import adminRouter from "./routes/admin/index.js";
 
 const app = express();
