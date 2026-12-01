@@ -75,13 +75,18 @@ export async function createCategory(input: CreateCategoryInput) {
   }
 }
 
-export type UpdateCategoryInput = Partial<CreateCategoryInput>;
+export type UpdateCategoryInput = {
+  name?: string;
+  description?: string;
+  sortOrder?: number;
+  isActive?: boolean;
+};
+
 export async function updateCategory(id: string, input: UpdateCategoryInput) {
   try {
     const updatedCategory = await prisma.category.update({
       where: { id },
       data: {
-        ...(input.slug !== undefined ? { slug: input.slug } : {}),
         ...(input.name !== undefined ? { name: input.name } : {}),
         ...(input.description !== undefined
           ? { description: input.description }

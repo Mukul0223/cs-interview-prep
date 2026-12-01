@@ -72,6 +72,21 @@ export async function loginTestUser(
   };
 }
 
+let adminTestCounter = 0;
+export async function getAdminToken(): Promise<string> {
+  adminTestCounter += 1;
+
+  const { accessToken } = await loginTestUser(
+    {
+      email: `admin-test-${adminTestCounter}@example.com`,
+      password: "password12345",
+    },
+    "ADMIN",
+  );
+
+  return accessToken;
+}
+
 export function postRefresh(
   rawToken?: string,
   origin: string | null = env.CORS_ORIGIN,
@@ -115,6 +130,7 @@ export async function createTestCategory(
 }
 
 let questionCounter = 0;
+
 export async function createTestQuestion(
   categoryId: string,
   overrides: {
@@ -122,20 +138,32 @@ export async function createTestQuestion(
     explanation?: string;
     difficulty?: Difficulty;
     isActive?: boolean;
+    optionCount?: number;
     options?: Array<{ text: string; isCorrect: boolean; position?: number }>;
   } = {},
 ) {
   questionCounter += 1;
 
-  const rawOptions = overrides.options ?? [
-    { text: "Option A", isCorrect: true, position: 1 },
-    { text: "Option B", isCorrect: false, position: 2 },
-  ];
+  const rawOptions =
+    overrides.options ??
+    (overrides.optionCount !== undefined
+      ? Array.from(
+          { length: Math.max(0, Math.floor(overrides.optionCount)) },
+          (_, index) => ({
+            text: `Option ${index + 1}`,
+            isCorrect: index === 0,
+            position: index,
+          }),
+        )
+      : [
+          { text: "Option A", isCorrect: true, position: 0 },
+          { text: "Option B", isCorrect: false, position: 1 },
+        ]);
 
   const optionsData = rawOptions.map((opt, index) => ({
     text: opt.text,
     isCorrect: opt.isCorrect,
-    position: opt.position ?? index + 1,
+    position: opt.position ?? index,
   }));
 
   return prisma.question.create({
@@ -149,7 +177,11 @@ export async function createTestQuestion(
         create: optionsData,
       },
     },
-    include: { options: true },
+    include: {
+      options: {
+        orderBy: { position: "asc" },
+      },
+    },
   });
 }
 

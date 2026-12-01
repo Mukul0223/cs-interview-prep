@@ -38,4 +38,12 @@ export const forbidden = () =>
 
 export const slugTaken = () =>
   new ApiError(409, "SLUG_TAKEN", "Slug already taken");
+
 export const entityNotFound = () => new ApiError(404, "NOT_FOUND", "Not Found");
+
+export const questionHasAnswers = () =>
+  new ApiError(
+    409,
+    "QUESTION_HAS_ANSWERS",
+    "This question already has recorded answers. Deactivate it and create a new one instead.",
+  );
