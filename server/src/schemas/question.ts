@@ -47,3 +47,7 @@ export const listQuestionsQuerySchema = z.object({
     .optional(),
   page: z.coerce.number().int().min(1).default(1),
 });
+
+export type CreateQuestionInput = z.infer<typeof createQuestionSchema>;
+export type UpdateQuestionInput = z.infer<typeof updateQuestionSchema>;
+export type ListQuestionsQuery = z.infer<typeof listQuestionsQuerySchema>;

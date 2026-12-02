@@ -12,7 +12,7 @@ import request from "supertest";
 import app from "../app.js";
 
 const ADMIN_QUESTIONS_URL = "/api/v1/admin/questions";
-const PUBLIC_CATEGORIES_URL = "/api/v1/categories";
+const CATEGORIES_URL = "/api/v1/categories";
 
 function buildValidQuestionPayload(
   categoryId: string,
@@ -55,7 +55,7 @@ describe("Admin Questions API", () => {
         .send(payload);
 
       expect(res.status).toBe(201);
-      const createdQuestion = res.body.question ?? res.body;
+      const createdQuestion = res.body.question;
       expect(createdQuestion.difficulty).toBe("MEDIUM");
       expect(createdQuestion.options).toHaveLength(payload.options.length);
 
@@ -195,18 +195,7 @@ describe("Admin Questions API", () => {
         const details: Array<{ field?: string; message?: string }> =
           res.body?.error?.details ?? [];
 
-        expect(
-          details.some(
-            (d) =>
-              d.field === expectedField ||
-              (typeof d.field === "string" &&
-                expectedField.length > 0 &&
-                d.field.startsWith(expectedField)) ||
-              (d.field === "" &&
-                typeof d.message === "string" &&
-                new RegExp(`\\b${expectedField}\\b`).test(d.message)),
-          ),
-        ).toBe(true);
+        expect(details.map((d) => d.field)).toContain(expectedField);
       },
     );
   });
@@ -335,7 +324,7 @@ describe("Admin Questions API", () => {
         .send({ prompt: "Updated prompt only?" });
 
       expect(res.status).toBe(200);
-      const updated = res.body.question ?? res.body;
+      const updated = res.body.question;
       expect(updated.prompt).toBe("Updated prompt only?");
       expect(updated.options.map((o: { id: string }) => o.id)).toEqual(
         originalIds,
@@ -363,7 +352,7 @@ describe("Admin Questions API", () => {
         });
 
       expect(res.status).toBe(200);
-      const updated = res.body.question ?? res.body;
+      const updated = res.body.question;
       expect(updated.options).toHaveLength(3);
       expect(updated.options.map((o: { id: string }) => o.id)).toEqual(
         firstThreeIds,
@@ -397,7 +386,7 @@ describe("Admin Questions API", () => {
         });
 
       expect(res.status).toBe(200);
-      const updated = res.body.question ?? res.body;
+      const updated = res.body.question;
       expect(updated.options).toHaveLength(5);
       expect(
         updated.options.slice(0, 3).map((o: { id: string }) => o.id),
@@ -425,7 +414,7 @@ describe("Admin Questions API", () => {
         });
 
       expect(res.status).toBe(200);
-      const updated = res.body.question ?? res.body;
+      const updated = res.body.question;
       expect(updated.options[0].isCorrect).toBe(false);
       expect(updated.options[1].isCorrect).toBe(true);
     });
@@ -562,10 +551,14 @@ describe("Admin Questions API", () => {
         isActive: true,
       });
 
-      const activeCountBefore = await prisma.question.count({
-        where: { categoryId: category.id, isActive: true },
-      });
-      expect(activeCountBefore).toBe(1);
+      const beforeCategoriesRes = await request(app).get(CATEGORIES_URL);
+      expect(beforeCategoriesRes.status).toBe(200);
+      const beforeCategories: Array<{ id: string; questionCount: number }> =
+        beforeCategoriesRes.body.categories ??
+        beforeCategoriesRes.body.items ??
+        beforeCategoriesRes.body;
+      const beforeCategory = beforeCategories.find((c) => c.id === category.id);
+      expect(beforeCategory?.questionCount).toBe(1);
 
       const del1 = await request(app)
         .delete(`${ADMIN_QUESTIONS_URL}/${question.id}`)
@@ -578,10 +571,14 @@ describe("Admin Questions API", () => {
       expect(dbRow).not.toBeNull();
       expect(dbRow!.isActive).toBe(false);
 
-      const activeCountAfter = await prisma.question.count({
-        where: { categoryId: category.id, isActive: true },
-      });
-      expect(activeCountAfter).toBe(0);
+      const afterCategoriesRes = await request(app).get(CATEGORIES_URL);
+      expect(afterCategoriesRes.status).toBe(200);
+      const afterCategories: Array<{ id: string; questionCount: number }> =
+        afterCategoriesRes.body.categories ??
+        afterCategoriesRes.body.items ??
+        afterCategoriesRes.body;
+      const afterCategory = afterCategories.find((c) => c.id === category.id);
+      expect(afterCategory?.questionCount).toBe(0);
 
       const unknownRes = await request(app)
         .delete(`${ADMIN_QUESTIONS_URL}/${crypto.randomUUID()}`)

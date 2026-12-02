@@ -1,6 +1,11 @@
-import { Prisma, Difficulty } from "../generated/prisma/client.js";
+import { Prisma } from "../generated/prisma/client.js";
 import { adminQuestionSelect, toAdminQuestion } from "../lib/adminQuestion.js";
 import { prisma } from "../lib/prisma.js";
+import type {
+  CreateQuestionInput,
+  ListQuestionsQuery,
+  UpdateQuestionInput,
+} from "../schemas/question.js";
 import {
   entityNotFound,
   questionHasAnswers,
@@ -13,11 +18,7 @@ export async function listQuestions({
   category,
   isActive,
   page = 1,
-}: {
-  category?: string;
-  isActive?: boolean;
-  page?: number;
-}) {
+}: ListQuestionsQuery) {
   const where: Prisma.QuestionWhereInput = {};
 
   if (category) {
@@ -47,18 +48,6 @@ export async function listQuestions({
   };
 }
 
-export type CreateQuestionInput = {
-  categoryId: string;
-  prompt: string;
-  explanation: string;
-  difficulty: Difficulty;
-  isActive: boolean;
-  options: Array<{
-    text: string;
-    isCorrect: boolean;
-  }>;
-};
-
 export async function createQuestion(input: CreateQuestionInput) {
   const category = await prisma.category.findUnique({
     where: { id: input.categoryId },
@@ -77,7 +66,6 @@ export async function createQuestion(input: CreateQuestionInput) {
       prompt: input.prompt,
       explanation: input.explanation,
       difficulty: input.difficulty,
-      isActive: input.isActive,
       options: {
         create: input.options.map((o, i) => ({
           text: o.text,
@@ -92,19 +80,6 @@ export async function createQuestion(input: CreateQuestionInput) {
   return toAdminQuestion(row);
 }
 
-type UpdateQuestionInput = {
-  categoryId?: string;
-  prompt?: string;
-  explanation?: string;
-  difficulty?: Difficulty;
-  isActive?: boolean;
-  options?: Array<{
-    id?: string;
-    text?: string;
-    isCorrect?: boolean;
-  }>;
-};
-
 export async function updateQuestion(id: string, input: UpdateQuestionInput) {
   try {
     const row = await prisma.$transaction(async (tx) => {
@@ -116,8 +91,6 @@ export async function updateQuestion(id: string, input: UpdateQuestionInput) {
             orderBy: { position: "asc" },
             select: {
               id: true,
-              text: true,
-              isCorrect: true,
               position: true,
             },
           },
@@ -152,21 +125,12 @@ export async function updateQuestion(id: string, input: UpdateQuestionInput) {
             await tx.option.update({
               where: { id: existing[i].id },
               data: {
-                text: item.text ?? existing[i].text,
-                isCorrect: item.isCorrect ?? existing[i].isCorrect,
+                text: item.text,
+                isCorrect: item.isCorrect,
                 position: i,
               },
             });
           } else {
-            if (item.text === undefined || item.isCorrect === undefined) {
-              throw validationFailed([
-                {
-                  field: `options.${i}`,
-                  message: "New options require text and isCorrect",
-                },
-              ]);
-            }
-
             await tx.option.create({
               data: {
                 questionId: id,

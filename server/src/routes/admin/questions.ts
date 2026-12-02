@@ -6,6 +6,7 @@ import {
 } from "../../middleware/validate.js";
 import {
   createQuestionSchema,
+  ListQuestionsQuery,
   listQuestionsQuerySchema,
   updateQuestionSchema,
 } from "../../schemas/question.js";
@@ -20,7 +21,9 @@ import { idParamSchema } from "../../schemas/common.js";
 const router = Router();
 
 router.get("/", validateQuery(listQuestionsQuerySchema), async (req, res) => {
-  res.status(200).json(await listQuestions(res.locals.query));
+  res
+    .status(200)
+    .json(await listQuestions(res.locals.query as ListQuestionsQuery));
 });
 
 router.post("/", validate(createQuestionSchema), async (req, res) => {
@@ -34,7 +37,7 @@ router.patch(
   validateParams(idParamSchema),
   validate(updateQuestionSchema),
   async (req, res) => {
-    const { id } = req.params as { id: "string" };
+    const { id } = req.params as { id: string };
     const input = req.body;
     const question = await updateQuestion(id, input);
 
@@ -43,7 +46,7 @@ router.patch(
 );
 
 router.delete("/:id", validateParams(idParamSchema), async (req, res) => {
-  const { id } = req.params as { id: "string" };
+  const { id } = req.params as { id: string };
   await deactivateQuestion(id);
 
   res.status(204).end();
