@@ -44,14 +44,14 @@ describe("Admin Questions API", () => {
 
   describe("POST /admin/questions (Create)", () => {
     it("returns 201 with options ordered position 0..n-1, exactly one isCorrect, and difficulty defaulting to MEDIUM", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
       const category = await createTestCategory();
       const payload = buildValidQuestionPayload(category.id);
       delete (payload as { difficulty?: unknown }).difficulty;
 
       const res = await request(app)
         .post(ADMIN_QUESTIONS_URL)
-        .set("Authorization", `Bearer ${token}`)
+        .set("Authorization", `Bearer ${accessToken}`)
         .send(payload);
 
       expect(res.status).toBe(201);
@@ -181,14 +181,14 @@ describe("Admin Questions API", () => {
     ])(
       "returns 400 with field '$expectedField' for $name",
       async ({ mutate, expectedField }) => {
-        const token = await getAdminToken();
+        const { accessToken } = await getAdminToken();
         const category = await createTestCategory();
         const payload = buildValidQuestionPayload(category.id);
         mutate(payload);
 
         const res = await request(app)
           .post(ADMIN_QUESTIONS_URL)
-          .set("Authorization", `Bearer ${token}`)
+          .set("Authorization", `Bearer ${accessToken}`)
           .send(payload);
 
         expect(res.status).toBe(400);
@@ -202,7 +202,7 @@ describe("Admin Questions API", () => {
 
   describe("GET /admin/questions (List)", () => {
     it("returns 20 on page 1 and 1 on page 2 when there are 21 questions, with total: 21", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
       const category = await createTestCategory();
 
       for (let i = 0; i < 21; i++) {
@@ -211,7 +211,7 @@ describe("Admin Questions API", () => {
 
       const page1 = await request(app)
         .get(`${ADMIN_QUESTIONS_URL}?page=1`)
-        .set("Authorization", `Bearer ${token}`);
+        .set("Authorization", `Bearer ${accessToken}`);
 
       expect(page1.status).toBe(200);
       expect(page1.body.total).toBe(21);
@@ -221,7 +221,7 @@ describe("Admin Questions API", () => {
 
       const page2 = await request(app)
         .get(`${ADMIN_QUESTIONS_URL}?page=2`)
-        .set("Authorization", `Bearer ${token}`);
+        .set("Authorization", `Bearer ${accessToken}`);
 
       expect(page2.status).toBe(200);
       expect(page2.body.total).toBe(21);
@@ -231,7 +231,7 @@ describe("Admin Questions API", () => {
     });
 
     it("filters questions by category slug", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
       const catA = await createTestCategory({
         name: "Science",
         slug: "science",
@@ -246,7 +246,7 @@ describe("Admin Questions API", () => {
 
       const res = await request(app)
         .get(`${ADMIN_QUESTIONS_URL}?category=science`)
-        .set("Authorization", `Bearer ${token}`);
+        .set("Authorization", `Bearer ${accessToken}`);
 
       expect(res.status).toBe(200);
       const items: Array<{ prompt: string }> =
@@ -256,7 +256,7 @@ describe("Admin Questions API", () => {
     });
 
     it("returns only inactive questions when isActive=false", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
       const category = await createTestCategory();
 
       await createTestQuestion(category.id, {
@@ -270,7 +270,7 @@ describe("Admin Questions API", () => {
 
       const res = await request(app)
         .get(`${ADMIN_QUESTIONS_URL}?isActive=false`)
-        .set("Authorization", `Bearer ${token}`);
+        .set("Authorization", `Bearer ${accessToken}`);
 
       expect(res.status).toBe(200);
       const items: Array<{ prompt: string; isActive: boolean }> =
@@ -281,23 +281,23 @@ describe("Admin Questions API", () => {
     });
 
     it("returns 400 for isActive=maybe", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
 
       const res = await request(app)
         .get(`${ADMIN_QUESTIONS_URL}?isActive=maybe`)
-        .set("Authorization", `Bearer ${token}`);
+        .set("Authorization", `Bearer ${accessToken}`);
 
       expect(res.status).toBe(400);
     });
 
     it("includes isCorrect on returned options", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
       const category = await createTestCategory();
       await createTestQuestion(category.id);
 
       const res = await request(app)
         .get(ADMIN_QUESTIONS_URL)
-        .set("Authorization", `Bearer ${token}`);
+        .set("Authorization", `Bearer ${accessToken}`);
 
       expect(res.status).toBe(200);
       const items: Array<{ options: Array<{ isCorrect?: boolean }> }> =
@@ -311,7 +311,7 @@ describe("Admin Questions API", () => {
 
   describe("PATCH /admin/questions/:id (Update)", () => {
     it("keeps the same option ids when changing only prompt", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
       const category = await createTestCategory();
       const question = await createTestQuestion(category.id, {
         optionCount: 3,
@@ -320,7 +320,7 @@ describe("Admin Questions API", () => {
 
       const res = await request(app)
         .patch(`${ADMIN_QUESTIONS_URL}/${question.id}`)
-        .set("Authorization", `Bearer ${token}`)
+        .set("Authorization", `Bearer ${accessToken}`)
         .send({ prompt: "Updated prompt only?" });
 
       expect(res.status).toBe(200);
@@ -332,7 +332,7 @@ describe("Admin Questions API", () => {
     });
 
     it("keeps the first three option ids and deletes the last when going from 4 to 3 options", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
       const category = await createTestCategory();
       const question = await createTestQuestion(category.id, {
         optionCount: 4,
@@ -342,7 +342,7 @@ describe("Admin Questions API", () => {
 
       const res = await request(app)
         .patch(`${ADMIN_QUESTIONS_URL}/${question.id}`)
-        .set("Authorization", `Bearer ${token}`)
+        .set("Authorization", `Bearer ${accessToken}`)
         .send({
           options: [
             { text: "One", isCorrect: true },
@@ -365,7 +365,7 @@ describe("Admin Questions API", () => {
     });
 
     it("keeps the first three option ids and adds two when going from 3 to 5 options", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
       const category = await createTestCategory();
       const question = await createTestQuestion(category.id, {
         optionCount: 3,
@@ -374,7 +374,7 @@ describe("Admin Questions API", () => {
 
       const res = await request(app)
         .patch(`${ADMIN_QUESTIONS_URL}/${question.id}`)
-        .set("Authorization", `Bearer ${token}`)
+        .set("Authorization", `Bearer ${accessToken}`)
         .send({
           options: [
             { text: "Opt 1", isCorrect: true },
@@ -394,7 +394,7 @@ describe("Admin Questions API", () => {
     });
 
     it("allows flipping which option is correct", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
       const category = await createTestCategory();
       const question = await createTestQuestion(category.id, {
         options: [
@@ -405,7 +405,7 @@ describe("Admin Questions API", () => {
 
       const res = await request(app)
         .patch(`${ADMIN_QUESTIONS_URL}/${question.id}`)
-        .set("Authorization", `Bearer ${token}`)
+        .set("Authorization", `Bearer ${accessToken}`)
         .send({
           options: [
             { text: "First", isCorrect: false },
@@ -420,7 +420,7 @@ describe("Admin Questions API", () => {
     });
 
     it("returns 400 when two options are marked correct", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
       const category = await createTestCategory();
       const question = await createTestQuestion(category.id, {
         optionCount: 3,
@@ -428,7 +428,7 @@ describe("Admin Questions API", () => {
 
       const res = await request(app)
         .patch(`${ADMIN_QUESTIONS_URL}/${question.id}`)
-        .set("Authorization", `Bearer ${token}`)
+        .set("Authorization", `Bearer ${accessToken}`)
         .send({
           options: [
             { text: "A", isCorrect: true },
@@ -441,35 +441,35 @@ describe("Admin Questions API", () => {
     });
 
     it("returns 400 for an empty body", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
       const category = await createTestCategory();
       const question = await createTestQuestion(category.id);
 
       const res = await request(app)
         .patch(`${ADMIN_QUESTIONS_URL}/${question.id}`)
-        .set("Authorization", `Bearer ${token}`)
+        .set("Authorization", `Bearer ${accessToken}`)
         .send({});
 
       expect(res.status).toBe(400);
     });
 
     it("returns 404 for an unknown UUID id", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
 
       const res = await request(app)
         .patch(`${ADMIN_QUESTIONS_URL}/${crypto.randomUUID()}`)
-        .set("Authorization", `Bearer ${token}`)
+        .set("Authorization", `Bearer ${accessToken}`)
         .send({ prompt: "New prompt" });
 
       expect(res.status).toBe(404);
     });
 
     it("returns 400 for a non-UUID id", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
 
       const res = await request(app)
         .patch(`${ADMIN_QUESTIONS_URL}/not-a-uuid`)
-        .set("Authorization", `Bearer ${token}`)
+        .set("Authorization", `Bearer ${accessToken}`)
         .send({ prompt: "New prompt" });
 
       expect(res.status).toBe(400);
@@ -478,7 +478,7 @@ describe("Admin Questions API", () => {
 
   describe("Data Integrity", () => {
     it("returns 409 QUESTION_HAS_ANSWERS and leaves options unchanged when shrinking options referenced by a RunAnswer", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
       const category = await createTestCategory();
       const question = await createTestQuestion(category.id, {
         optionCount: 3,
@@ -514,7 +514,7 @@ describe("Admin Questions API", () => {
 
       const res = await request(app)
         .patch(`${ADMIN_QUESTIONS_URL}/${question.id}`)
-        .set("Authorization", `Bearer ${token}`)
+        .set("Authorization", `Bearer ${accessToken}`)
         .send({
           options: [
             { text: "Option 1", isCorrect: true },
@@ -545,7 +545,7 @@ describe("Admin Questions API", () => {
 
   describe("DELETE /admin/questions/:id (Soft Delete)", () => {
     it("returns 204, keeps row with isActive: false, drops active question count for the category, returns 404 for unknown id, and returns 204 on second delete", async () => {
-      const token = await getAdminToken();
+      const { accessToken } = await getAdminToken();
       const category = await createTestCategory({ slug: "science" });
       const question = await createTestQuestion(category.id, {
         isActive: true,
@@ -562,7 +562,7 @@ describe("Admin Questions API", () => {
 
       const del1 = await request(app)
         .delete(`${ADMIN_QUESTIONS_URL}/${question.id}`)
-        .set("Authorization", `Bearer ${token}`);
+        .set("Authorization", `Bearer ${accessToken}`);
       expect(del1.status).toBe(204);
 
       const dbRow = await prisma.question.findUnique({
@@ -582,12 +582,12 @@ describe("Admin Questions API", () => {
 
       const unknownRes = await request(app)
         .delete(`${ADMIN_QUESTIONS_URL}/${crypto.randomUUID()}`)
-        .set("Authorization", `Bearer ${token}`);
+        .set("Authorization", `Bearer ${accessToken}`);
       expect(unknownRes.status).toBe(404);
 
       const del2 = await request(app)
         .delete(`${ADMIN_QUESTIONS_URL}/${question.id}`)
-        .set("Authorization", `Bearer ${token}`);
+        .set("Authorization", `Bearer ${accessToken}`);
       expect(del2.status).toBe(204);
     });
   });

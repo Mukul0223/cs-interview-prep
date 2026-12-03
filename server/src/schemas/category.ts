@@ -1,10 +1,8 @@
 import * as z from "zod";
+import { slugSchema } from "./common.js";
 
 export const createCategorySchema = z.object({
-  slug: z
-    .stringFormat("slug-id", /^[a-z0-9]+(?:-[a-z0-9]+)*$/)
-    .min(2)
-    .max(50),
+  slug: slugSchema,
   name: z.string().min(1).max(100),
   description: z.string().min(1).max(500),
   sortOrder: z.number().int().min(0).max(1000).default(0),

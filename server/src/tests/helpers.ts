@@ -1,5 +1,5 @@
 import request, { type Response } from "supertest";
-import { Role, Difficulty } from "../generated/prisma/enums.js";
+import { Role, Difficulty, ResourceKind } from "../generated/prisma/enums.js";
 import { hashPassword } from "../lib/password.js";
 import { prisma } from "../lib/prisma.js";
 import app from "../app.js";
@@ -73,10 +73,10 @@ export async function loginTestUser(
 }
 
 let adminTestCounter = 0;
-export async function getAdminToken(): Promise<string> {
+export async function getAdminToken() {
   adminTestCounter += 1;
 
-  const { accessToken } = await loginTestUser(
+  const { accessToken, userId } = await loginTestUser(
     {
       email: `admin-test-${adminTestCounter}@example.com`,
       password: "password12345",
@@ -84,7 +84,7 @@ export async function getAdminToken(): Promise<string> {
     "ADMIN",
   );
 
-  return accessToken;
+  return { accessToken, userId };
 }
 
 export function postRefresh(
@@ -181,6 +181,33 @@ export async function createTestQuestion(
       options: {
         orderBy: { position: "asc" },
       },
+    },
+  });
+}
+
+let resourceCount = 0;
+export async function createTestResource(
+  authorId: string,
+  overrides: {
+    categoryId?: string | null;
+    slug?: string;
+    title?: string;
+    kind?: ResourceKind;
+    isPublished?: boolean;
+    bodyMarkdown?: string;
+  } = {},
+) {
+  resourceCount += 1;
+  return prisma.resource.create({
+    data: {
+      categoryId: overrides.categoryId,
+      slug: overrides.slug ?? `test-slug-${resourceCount}`,
+      title: overrides.title ?? `test-title-${resourceCount}`,
+      kind: overrides.kind ?? "NOTE",
+      isPublished: overrides.isPublished ?? true,
+      bodyMarkdown:
+        overrides.bodyMarkdown ?? `test-bodyMarkdown-${resourceCount}`,
+      createdById: authorId,
     },
   });
 }

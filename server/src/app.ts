@@ -7,6 +7,7 @@ import cookieParser from "cookie-parser";
 import authRouter from "./routes/auth.js";
 import categoryRouter from "./routes/categories.js";
 import adminRouter from "./routes/admin/index.js";
+import resourceRouter from "./routes/resources.js";
 
 const app = express();
 
@@ -20,6 +21,7 @@ app.get("/api/v1/health", (req, res) => {
 });
 app.use("/api/v1/auth", authRouter);
 app.use("/api/v1/categories", categoryRouter);
+app.use("/api/v1/resources", resourceRouter);
 app.use("/api/v1/admin", adminRouter);
 
 app.use(notFound);
