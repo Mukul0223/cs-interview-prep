@@ -1,10 +1,10 @@
 import * as z from "zod";
 import { slugSchema } from "./common.js";
 
-export const createCategorySchema = z.object({
+export const createCategorySchema = z.strictObject({
   slug: slugSchema,
-  name: z.string().min(1).max(100),
-  description: z.string().min(1).max(500),
+  name: z.string().trim().min(1).max(100),
+  description: z.string().trim().min(1).max(500),
   sortOrder: z.number().int().min(0).max(1000).default(0),
 });
 

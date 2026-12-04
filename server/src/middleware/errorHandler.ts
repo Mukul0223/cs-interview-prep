@@ -31,23 +31,15 @@ export const errorHandler = (
     }
   }
 
-  const isApiError = normalizedError instanceof ApiError;
+  const apiError = normalizedError instanceof ApiError ? normalizedError : null;
 
-  const statusCode = isApiError
-    ? (normalizedError as ApiError).statusCode
-    : 500;
-  const code = isApiError
-    ? (normalizedError as ApiError).code
-    : "INTERNAL_SERVER_ERROR";
-  const message = isApiError
-    ? (normalizedError as ApiError).message
-    : "Internal server error";
-  const details = isApiError
-    ? (normalizedError as ApiError).details
-    : undefined;
+  const statusCode = apiError ? apiError.statusCode : 500;
+  const code = apiError ? apiError.code : "INTERNAL_SERVER_ERROR";
+  const message = apiError ? apiError.message : "Internal server error";
+  const details = apiError ? apiError.details : undefined;
 
   // Log unexpected internal server errors (do not log operational ApiErrors)
-  if (!isApiError) {
+  if (!apiError) {
     logger.error("unhandled_error", {
       ...errorFields(err),
       method: req.method,

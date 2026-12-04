@@ -249,8 +249,7 @@ describe("Admin Questions API", () => {
         .set("Authorization", `Bearer ${accessToken}`);
 
       expect(res.status).toBe(200);
-      const items: Array<{ prompt: string }> =
-        res.body.items ?? res.body.questions ?? res.body.data;
+      const items: Array<{ prompt: string }> = res.body.questions;
       expect(items).toHaveLength(1);
       expect(items[0].prompt).toBe("Science Q1?");
     });
@@ -274,7 +273,7 @@ describe("Admin Questions API", () => {
 
       expect(res.status).toBe(200);
       const items: Array<{ prompt: string; isActive: boolean }> =
-        res.body.items ?? res.body.questions ?? res.body.data;
+        res.body.questions;
       expect(items).toHaveLength(1);
       expect(items[0].prompt).toBe("Inactive Q");
       expect(items[0].isActive).toBe(false);
@@ -301,7 +300,7 @@ describe("Admin Questions API", () => {
 
       expect(res.status).toBe(200);
       const items: Array<{ options: Array<{ isCorrect?: boolean }> }> =
-        res.body.items ?? res.body.questions ?? res.body.data;
+        res.body.questions;
       expect(items.length).toBeGreaterThan(0);
       for (const opt of items[0].options) {
         expect(typeof opt.isCorrect).toBe("boolean");
@@ -523,9 +522,7 @@ describe("Admin Questions API", () => {
         });
 
       expect(res.status).toBe(409);
-      expect(res.body?.error?.code ?? res.body?.code).toBe(
-        "QUESTION_HAS_ANSWERS",
-      );
+      expect(res.body.error.code).toBe("QUESTION_HAS_ANSWERS");
 
       const afterQuestion = await prisma.question.findUnique({
         where: { id: question.id },
