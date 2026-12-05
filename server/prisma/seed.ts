@@ -3,6 +3,8 @@ import * as z from "zod";
 import { prisma } from "../src/lib/prisma.js";
 import { ensureAdmin } from "../src/services/authService.js";
 import { logger, errorFields } from "../src/lib/logger.js";
+import { starterQuestions, starterResources } from "./starterContent.js";
+import { seedStarterContent } from "../src/services/seedService.js";
 
 if (existsSync(".env")) {
   process.loadEnvFile(".env");
@@ -104,6 +106,10 @@ async function main() {
   }
 
   await seedCategories();
+  await seedStarterContent(
+    { questions: starterQuestions, resources: starterResources },
+    user.id,
+  );
 }
 
 main()

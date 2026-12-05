@@ -1,6 +1,6 @@
 import * as z from "zod";
 
-const optionSchema = z.strictObject({
+export const optionSchema = z.strictObject({
   text: z.string().trim().min(1).max(300),
   isCorrect: z.boolean(),
 });
