@@ -43,6 +43,7 @@ describe("Resource API Test", () => {
     expect(ids).toContain(publishedResource.id);
     expect(ids).not.toContain(draftResource.id);
   });
+
   it("filters published resources by kind", async () => {
     const { userId } = await getAdminToken();
     const category = await createTestCategory();
@@ -156,6 +157,41 @@ describe("Resource API Test", () => {
       expect(item).not.toHaveProperty("bodyMarkdown");
     }
   });
+
+  it("creates a resource with a 30,000-character bodyMarkdown and returns 201", async () => {
+    const { accessToken, userId } = await getAdminToken();
+    const category = await createTestCategory();
+    const bodyMarkdown = "a".repeat(30000);
+
+    const helperResource = await createTestResource(userId, {
+      categoryId: category.id,
+      slug: "helper-large-body-resource",
+      bodyMarkdown,
+    });
+    expect(helperResource.bodyMarkdown).toHaveLength(30000);
+
+    const res = await request(app)
+      .post(ADMIN_URL)
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({
+        slug: "posted-large-body-resource",
+        title: "Posted Large Body Resource",
+        kind: "CHEATSHEET",
+        categoryId: category.id,
+        bodyMarkdown,
+      });
+
+    expect(res.status).toBe(201);
+    expect(res.body.resource.bodyMarkdown).toHaveLength(30000);
+
+    const stored = await prisma.resource.findUnique({
+      where: { slug: "posted-large-body-resource" },
+    });
+
+    expect(stored).not.toBeNull();
+    expect(stored?.bodyMarkdown).toHaveLength(30000);
+  });
+
   describe("GET /api/v1/resources/:slug (Public Read)", () => {
     it("returns 200 with bodyMarkdown for a published resource", async () => {
       const { userId } = await getAdminToken();
@@ -376,6 +412,7 @@ describe("Resource API Test", () => {
       },
     );
   });
+
   describe("Markdown Handling", () => {
     it("stores markdown untouched so script tags come back byte-for-byte equal", async () => {
       const { accessToken, userId } = await getAdminToken();

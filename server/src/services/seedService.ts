@@ -1,17 +1,7 @@
-import * as z from "zod";
 import { prisma } from "../lib/prisma.js";
 import { logger } from "../lib/logger.js";
-import ApiError from "../utils/ApiError.js";
-import { optionSchema } from "../schemas/question.js";
+import { optionsSchema } from "../schemas/question.js";
 import { Difficulty, ResourceKind } from "../generated/prisma/enums.js";
-
-const starterOptionsSchema = z
-  .array(optionSchema)
-  .min(2)
-  .refine(
-    (opts) => opts.filter((opt) => opt.isCorrect).length === 1,
-    "Exactly one option must be marked as correct",
-  );
 
 export interface StarterQuestionInput {
   categorySlug: string;
@@ -57,9 +47,9 @@ export async function seedStarterContent(
   data: SeedStarterContentInput,
   adminId: string,
 ): Promise<SeedStarterContentResult> {
-  // Validate all question options before touching the database
+  // Validate all question options upfront before touching the database
   for (const question of data.questions) {
-    starterOptionsSchema.parse(question.options);
+    optionsSchema.parse(question.options);
   }
 
   const categoryMap = await buildCategoryMap();
@@ -70,11 +60,7 @@ export async function seedStarterContent(
   for (const question of data.questions) {
     const categoryId = categoryMap.get(question.categorySlug);
     if (!categoryId) {
-      throw new ApiError(
-        404,
-        "NOT_FOUND",
-        `Category not found for slug "${question.categorySlug}"`,
-      );
+      throw new Error(`Category not found for slug "${question.categorySlug}"`);
     }
 
     const existing = await prisma.question.findFirst({
@@ -96,7 +82,7 @@ export async function seedStarterContent(
             create: question.options.map((opt, index) => ({
               text: opt.text,
               isCorrect: opt.isCorrect,
-              position: index + 1,
+              position: index,
             })),
           },
         },
@@ -112,9 +98,7 @@ export async function seedStarterContent(
     if (resource.categorySlug !== null) {
       const resolvedCategoryId = categoryMap.get(resource.categorySlug);
       if (!resolvedCategoryId) {
-        throw new ApiError(
-          404,
-          "NOT_FOUND",
+        throw new Error(
           `Category not found for slug "${resource.categorySlug}"`,
         );
       }

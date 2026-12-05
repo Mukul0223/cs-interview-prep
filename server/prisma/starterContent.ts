@@ -266,7 +266,7 @@ export const starterQuestions: StarterQuestion[] = [
   {
     categorySlug: "system-design",
     prompt:
-      "In a write-heavy distributed system using a cache-aside strategy, what is the 'thundering herd' (cache stampede) problem?",
+      "In a read-heavy distributed system using a cache-aside strategy, what is the 'thundering herd' (cache stampede) problem?",
     explanation:
       "When a popular cached key expires, many concurrent requests miss the cache simultaneously and hit the backing database at once, causing latency spikes or outages.",
     difficulty: "HARD",
@@ -316,7 +316,6 @@ export const starterResources: StarterResource[] = [
 | Merge Sort | O(n log n) | O(n log n) | O(n log n) | O(n) |
 | Quick Sort | O(n log n) | O(n log n) | O(n^2) | O(log n) |
 | Heap Sort | O(n log n) | O(n log n) | O(n log n) | O(1) |
-| Binary Search (on sorted array) | O(1) | O(log n) | O(log n) | O(1) |
 
 ## Quick Rules of Thumb
 

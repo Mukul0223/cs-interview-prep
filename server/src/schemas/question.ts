@@ -5,7 +5,7 @@ export const optionSchema = z.strictObject({
   isCorrect: z.boolean(),
 });
 
-const optionsSchema = z
+export const optionsSchema = z
   .array(optionSchema)
   .min(2)
   .max(6)

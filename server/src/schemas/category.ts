@@ -10,8 +10,8 @@ export const createCategorySchema = z.strictObject({
 
 export const updateCategorySchema = z
   .strictObject({
-    name: z.string().min(1).max(100).optional(),
-    description: z.string().min(1).max(500).optional(),
+    name: z.string().trim().min(1).max(100).optional(),
+    description: z.string().trim().min(1).max(500).optional(),
     sortOrder: z.number().int().min(0).max(1000).optional(),
     isActive: z.boolean().optional(),
   })
