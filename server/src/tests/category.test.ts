@@ -254,4 +254,22 @@ describe("GET /category", () => {
 
     expect(res.status).toBe(400);
   });
+
+  it("returns 400 with field 'name' when sending whitespace name on %s", async () => {
+    const { accessToken } = await loginTestUser(undefined, "ADMIN");
+
+    const existing = await createTestCategory({
+      name: "Existing Category",
+      slug: "existing-category",
+    });
+
+    const res = await request(app)
+      .patch(`/api/v1/admin/categories/${existing.id}`)
+      .set("Authorization", `Bearer ${accessToken}`)
+      .send({ name: " " });
+
+    expect(res.status).toBe(400);
+    const details: Array<{ field?: string }> = res.body.error.details;
+    expect(details.map((d) => d.field)).toContain("name");
+  });
 });
