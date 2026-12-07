@@ -24,6 +24,7 @@ import {
   type AuthContextValue,
   type AuthState,
 } from "./authContext";
+import { useQueryClient } from "@tanstack/react-query";
 
 export interface AuthProviderProps {
   children: ReactNode;
@@ -34,14 +35,16 @@ export function AuthProvider({ children }: AuthProviderProps) {
     status: "loading",
     user: null,
   });
+  const queryClient = useQueryClient();
 
   const markUnauthenticated = useCallback(() => {
     setAccessToken(null);
+    queryClient.clear();
     setState({
       status: "unauthenticated",
       user: null,
     });
-  }, []);
+  }, [queryClient]);
 
   useEffect(() => {
     onSessionExpired(() => {
