@@ -8,6 +8,7 @@ import { AdminPage } from "./pages/AdminPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { AdminRoute } from "./auth/AdminRoute";
+import { AdminLayout } from "./components/AdminLayout";
 
 export function App() {
   return (
@@ -20,6 +21,7 @@ export function App() {
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
         <Route element={<AdminRoute />}>
+          <Route path="/admin" element={<AdminLayout />} />
           <Route path="/admin" element={<AdminPage />} />
         </Route>
         <Route path="*" element={<NotFoundPage />} />

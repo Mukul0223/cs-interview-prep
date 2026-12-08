@@ -10,18 +10,18 @@ export function HomePage() {
     <div className="mx-auto max-w-2xl">
       <h1 className="text-2xl font-bold">Welcome</h1>
       <p className="mt-2 text-base text-muted">
-        CS Interview Prep. All at one place.
+        CS Interview Prep. All in one place.
       </p>
 
       <div className="mt-6">
         {isPending && (
-          <div className="grid gap-4 sm:grid-cols-2">
-            {Array.from({ length: 4 }, (_, index) => (
-              <CategoryCardSkeleton key={index} />
+          <div role="status" className="grid gap-4 sm:grid-cols-2">
+            <span className="sr-only">Loading categories</span>
+            {Array.from({ length: 4 }, (_, i) => (
+              <CategoryCardSkeleton key={i} />
             ))}
           </div>
         )}
-
         {isError && (
           <ErrorMessage
             message="Couldn't load categories."

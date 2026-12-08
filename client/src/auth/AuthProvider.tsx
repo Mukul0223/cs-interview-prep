@@ -39,7 +39,7 @@ export function AuthProvider({ children }: AuthProviderProps) {
 
   const markUnauthenticated = useCallback(() => {
     setAccessToken(null);
-    queryClient.clear();
+    queryClient.removeQueries({ queryKey: ["admin"] });
     setState({
       status: "unauthenticated",
       user: null,
