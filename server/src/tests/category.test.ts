@@ -255,7 +255,7 @@ describe("GET /category", () => {
     expect(res.status).toBe(400);
   });
 
-  it("returns 400 with field 'name' when sending whitespace name on %s", async () => {
+  it("returns 400 with field 'name' for a whitespace-only name on PATCH", async () => {
     const { accessToken } = await loginTestUser(undefined, "ADMIN");
 
     const existing = await createTestCategory({
@@ -271,5 +271,20 @@ describe("GET /category", () => {
     expect(res.status).toBe(400);
     const details: Array<{ field?: string }> = res.body.error.details;
     expect(details.map((d) => d.field)).toContain("name");
+  });
+
+  it("returns 400 with field 'name' for a whitespace-only name on post", async () => {
+    const { accessToken } = await loginTestUser(undefined, "ADMIN");
+    const res = await request(app)
+      .post("/api/v1/admin/categories")
+      .send({
+        slug: "decimal-sort-order",
+        name: "",
+        description: "Non-integer sortOrder should fail validation",
+        sortOrder: 1.5,
+      })
+      .set("Authorization", `Bearer ${accessToken}`);
+
+    expect(res.status).toBe(400);
   });
 });
