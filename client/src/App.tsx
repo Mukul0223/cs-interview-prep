@@ -9,6 +9,8 @@ import { NotFoundPage } from "./pages/NotFoundPage";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { AdminRoute } from "./auth/AdminRoute";
 import { AdminLayout } from "./components/AdminLayout";
+import { ComingSoon } from "./components/ComingSoon";
+import { AdminCategoriesPage } from "./pages/AdminCategoriesPage";
 
 export function App() {
   return (
@@ -21,8 +23,19 @@ export function App() {
           <Route path="/profile" element={<ProfilePage />} />
         </Route>
         <Route element={<AdminRoute />}>
-          <Route path="/admin" element={<AdminLayout />} />
-          <Route path="/admin" element={<AdminPage />} />
+          <Route path="/admin" element={<AdminLayout />}>
+            <Route index element={<AdminPage />} />
+
+            <Route path="categories" element={<AdminCategoriesPage />} />
+            <Route
+              path="questions"
+              element={<ComingSoon title="Questions" />}
+            />
+            <Route
+              path="resources"
+              element={<ComingSoon title="Resources" />}
+            />
+          </Route>
         </Route>
         <Route path="*" element={<NotFoundPage />} />
       </Route>
