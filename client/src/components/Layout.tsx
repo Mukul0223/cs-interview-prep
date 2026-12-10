@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link, Outlet, useNavigate } from "react-router";
 import { useAuth } from "../auth/useAuth";
+import { Button } from "./Button";
 
 export function Layout() {
   const { status, user, logout } = useAuth();
@@ -63,14 +64,9 @@ export function Layout() {
                 <span className="max-w-35 truncate text-sm font-medium text-ink sm:max-w-xs">
                   {user.displayName}
                 </span>
-                <button
-                  type="button"
-                  onClick={handleLogout}
-                  disabled={loggingOut}
-                  className="cursor-pointer rounded-sm border border-ink/20 bg-bg px-3 py-1.5 text-sm font-medium text-ink transition-colors hover:bg-ink/5 disabled:cursor-not-allowed disabled:opacity-50"
-                >
+                <Button size="sm" onClick={handleLogout} disabled={loggingOut}>
                   {loggingOut ? "Logging out..." : "Log out"}
-                </button>
+                </Button>{" "}
               </div>
             ) : (
               <div className="flex items-center gap-2 sm:gap-3">

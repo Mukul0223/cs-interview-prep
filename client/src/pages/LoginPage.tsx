@@ -1,11 +1,12 @@
 import { useState, type SubmitEvent } from "react";
 import { Link, Navigate, useLocation } from "react-router";
+import { getFieldErrors } from "../api/fieldErrors";
 import { ApiRequestError } from "../api/http";
 import { useAuth } from "../auth/useAuth";
-import { getFieldErrors } from "../api/fieldErrors";
+import { Button } from "../components/Button";
+import { TextField } from "../components/TextField";
 
-type LoginField = "email" | "password";
-type FieldErrors = Partial<Record<LoginField, string>>;
+type FieldErrors = Partial<Record<"email" | "password", string>>;
 
 function getRedirectPath(state: unknown): string {
   if (state && typeof state === "object" && "from" in state) {
@@ -89,76 +90,31 @@ export function LoginPage() {
         )}
 
         <form onSubmit={handleSubmit} noValidate className="mt-4 space-y-4">
-          <div>
-            <label htmlFor="login-email" className="block text-sm font-medium">
-              Email
-            </label>
-            <input
-              id="login-email"
-              name="email"
-              type="email"
-              autoComplete="email"
-              required
-              disabled={busy}
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              aria-invalid={Boolean(fieldErrors.email)}
-              aria-describedby={
-                fieldErrors.email ? "login-email-error" : undefined
-              }
-              className="mt-1 block w-full rounded-sm border border-muted bg-bg px-3 py-2 text-base text-ink disabled:opacity-60"
-            />
-            {fieldErrors.email && (
-              <p
-                id="login-email-error"
-                role="alert"
-                className="mt-1 text-sm text-error"
-              >
-                <strong>Email error:</strong> {fieldErrors.email}
-              </p>
-            )}
-          </div>
-
-          <div>
-            <label
-              htmlFor="login-password"
-              className="block text-sm font-medium"
-            >
-              Password
-            </label>
-            <input
-              id="login-password"
-              name="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              disabled={busy}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              aria-invalid={Boolean(fieldErrors.password)}
-              aria-describedby={
-                fieldErrors.password ? "login-password-error" : undefined
-              }
-              className="mt-1 block w-full rounded-sm border border-muted bg-bg px-3 py-2 text-base text-ink disabled:opacity-60"
-            />
-            {fieldErrors.password && (
-              <p
-                id="login-password-error"
-                role="alert"
-                className="mt-1 text-sm text-error"
-              >
-                <strong>Password error:</strong> {fieldErrors.password}
-              </p>
-            )}
-          </div>
-
-          <button
-            type="submit"
+          <TextField
+            label="Email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
             disabled={busy}
-            className="rounded-sm bg-accent px-4 py-2 text-base text-bg disabled:cursor-not-allowed disabled:opacity-60"
-          >
+            value={email}
+            error={fieldErrors.email}
+            onChange={(e) => setEmail(e.target.value)}
+          />
+          <TextField
+            label="Password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+            disabled={busy}
+            value={password}
+            error={fieldErrors.password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+          <Button type="submit" variant="primary" disabled={busy}>
             {busy ? "Signing in..." : "Sign in"}
-          </button>
+          </Button>
         </form>
 
         <p className="mt-4 text-sm text-muted">

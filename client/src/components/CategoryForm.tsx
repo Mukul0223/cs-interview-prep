@@ -1,4 +1,7 @@
 import { useState, type SubmitEvent } from "react";
+import type { AdminCategory } from "../api/adminCategories";
+import { Button } from "./Button";
+import { TextField } from "./TextField";
 
 export type CategoryFormValues = {
   slug: string;
@@ -7,26 +10,17 @@ export type CategoryFormValues = {
   sortOrder: number;
 };
 
-export type CategoryInitialValue = {
-  slug: string;
-  name: string;
-  description: string;
-  sortOrder?: number;
-  order?: number;
-};
-
 export type CategoryFormErrors = {
   slug?: string;
   name?: string;
   description?: string;
   sortOrder?: string;
-  order?: string;
   form?: string;
 };
 
 export type CategoryFormProps = {
   mode: "create" | "edit";
-  initial?: CategoryInitialValue;
+  initial?: Pick<AdminCategory, "slug" | "name" | "description" | "sortOrder">;
   isPending: boolean;
   errors: CategoryFormErrors;
   onSubmit: (values: CategoryFormValues) => void;
@@ -41,167 +35,78 @@ export function CategoryForm({
   onSubmit,
   onCancel,
 }: CategoryFormProps) {
-  const initialOrder = initial?.sortOrder ?? initial?.order;
+  const isEdit = mode === "edit";
 
   const [slug, setSlug] = useState(initial?.slug ?? "");
   const [name, setName] = useState(initial?.name ?? "");
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [sortOrder, setSortOrder] = useState(
-    initialOrder !== undefined ? String(initialOrder) : "",
-  );
-  const [orderError, setOrderError] = useState<string | undefined>(undefined);
-
-  const isEdit = mode === "edit";
-
-  const slugError = errors.slug;
-  const nameError = errors.name;
-  const descriptionError = errors.description;
-  const combinedOrderError = orderError ?? errors.sortOrder ?? errors.order;
+  const [sortOrder, setSortOrder] = useState(String(initial?.sortOrder ?? 0));
+  const [orderError, setOrderError] = useState<string | undefined>();
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
 
-    const trimmedOrder = sortOrder.trim();
-    const parsedOrder = Number(trimmedOrder);
-
-    if (trimmedOrder === "" || !Number.isInteger(parsedOrder)) {
-      setOrderError("Sort order must be a whole number.");
+    const trimmed = sortOrder.trim();
+    const parsed = Number(trimmed);
+    if (trimmed === "" || !Number.isInteger(parsed)) {
+      setOrderError("Order must be a whole number.");
       return;
     }
 
     setOrderError(undefined);
-    onSubmit({
-      slug,
-      name,
-      description,
-      sortOrder: parsedOrder,
-    });
+    onSubmit({ slug, name, description, sortOrder: parsed });
   }
 
   return (
     <form
       onSubmit={handleSubmit}
       noValidate
-      className="rounded-sm border border-muted/30 bg-surface p-4 text-ink"
+      className="rounded-sm border border-ink/15 bg-surface p-4"
     >
-      <h2 className="mb-3 text-base font-semibold text-ink">
+      <h2 className="mb-3 text-base font-semibold">
         {isEdit ? `Edit ${initial?.name ?? "category"}` : "New category"}
       </h2>
 
       <div className="grid gap-3 sm:grid-cols-3">
         <div className="sm:col-span-2">
-          <label htmlFor="category-name" className="block text-sm text-muted">
-            Name
-          </label>
-          <input
-            id="category-name"
-            type="text"
+          <TextField
+            label="Name"
             value={name}
-            aria-invalid={Boolean(nameError)}
-            aria-describedby={nameError ? "category-name-error" : undefined}
+            error={errors.name}
             onChange={(e) => setName(e.target.value)}
-            className="mt-1 w-full rounded-sm border border-muted/30 bg-bg px-3 py-1.5 text-sm text-ink"
           />
-          {nameError && (
-            <p
-              id="category-name-error"
-              role="alert"
-              className="mt-1 text-sm text-error"
-            >
-              {nameError}
-            </p>
-          )}
         </div>
-
-        <div>
-          <label
-            htmlFor="category-sort-order"
-            className="block text-sm text-muted"
-          >
-            Order
-          </label>
-          <input
-            id="category-sort-order"
-            type="text"
-            inputMode="numeric"
-            value={sortOrder}
-            aria-invalid={Boolean(combinedOrderError)}
-            aria-describedby={
-              combinedOrderError ? "category-sort-order-error" : undefined
-            }
-            onChange={(e) => {
-              setSortOrder(e.target.value);
-              if (orderError) {
-                setOrderError(undefined);
-              }
-            }}
-            className="mt-1 w-full rounded-sm border border-muted/30 bg-bg px-3 py-1.5 text-sm text-ink"
-          />
-          {combinedOrderError && (
-            <p
-              id="category-sort-order-error"
-              role="alert"
-              className="mt-1 text-sm text-error"
-            >
-              {combinedOrderError}
-            </p>
-          )}
-        </div>
-
+        <TextField
+          label="Order"
+          inputMode="numeric"
+          value={sortOrder}
+          error={orderError ?? errors.sortOrder}
+          onChange={(e) => {
+            setSortOrder(e.target.value);
+            setOrderError(undefined);
+          }}
+        />
         <div className="sm:col-span-3">
-          <label
-            htmlFor="category-description"
-            className="block text-sm text-muted"
-          >
-            Description
-          </label>
-          <input
-            id="category-description"
-            type="text"
+          <TextField
+            label="Description"
             value={description}
-            aria-invalid={Boolean(descriptionError)}
-            aria-describedby={
-              descriptionError ? "category-description-error" : undefined
-            }
+            error={errors.description}
             onChange={(e) => setDescription(e.target.value)}
-            className="mt-1 w-full rounded-sm border border-muted/30 bg-bg px-3 py-1.5 text-sm text-ink"
           />
-          {descriptionError && (
-            <p
-              id="category-description-error"
-              role="alert"
-              className="mt-1 text-sm text-error"
-            >
-              {descriptionError}
-            </p>
-          )}
         </div>
-
         <div className="sm:col-span-2">
-          <label htmlFor="category-slug" className="block text-sm text-muted">
-            {isEdit ? "Slug (can't change)" : "Slug"}
-          </label>
-          <input
-            id="category-slug"
-            type="text"
+          <TextField
+            label={isEdit ? "Slug (can't change)" : "Slug"}
+            hint={
+              isEdit
+                ? undefined
+                : "Lowercase letters, digits and hyphens. It can't be changed later."
+            }
             value={slug}
             readOnly={isEdit}
-            aria-invalid={Boolean(slugError)}
-            aria-describedby={slugError ? "category-slug-error" : undefined}
+            error={errors.slug}
             onChange={(e) => setSlug(e.target.value)}
-            className={`mt-1 w-full rounded-sm border border-muted/30 px-3 py-1.5 text-sm text-ink ${
-              isEdit ? "bg-surface text-muted" : "bg-bg"
-            }`}
           />
-          {slugError && (
-            <p
-              id="category-slug-error"
-              role="alert"
-              className="mt-1 text-sm text-error"
-            >
-              {slugError}
-            </p>
-          )}
         </div>
       </div>
 
@@ -212,24 +117,14 @@ export function CategoryForm({
       )}
 
       <div className="mt-4 flex items-center gap-2">
-        <button
-          type="submit"
-          disabled={isPending}
-          className="rounded-sm bg-accent px-4 py-1.5 text-sm font-medium text-bg hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
-        >
+        <Button type="submit" variant="primary" disabled={isPending}>
           {isPending
             ? "Saving..."
             : isEdit
               ? "Save changes"
               : "Create category"}
-        </button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-sm border border-muted/30 bg-bg px-4 py-1.5 text-sm text-ink hover:bg-bg/80 cursor-pointer"
-        >
-          Cancel
-        </button>
+        </Button>
+        <Button onClick={onCancel}>Cancel</Button>
       </div>
     </form>
   );

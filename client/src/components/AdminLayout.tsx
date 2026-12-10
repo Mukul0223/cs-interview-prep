@@ -4,8 +4,8 @@ const linkBase = "rounded-sm px-3 py-2 text-sm transition-colors";
 
 function navLinkClass({ isActive }: { isActive: boolean }): string {
   return isActive
-    ? `${linkBase} bg-accent font-semibold text-bg`
-    : `${linkBase} text-muted hover:text-ink`;
+    ? `${linkBase} bg-ink/10 font-semibold text-ink`
+    : `${linkBase} text-muted hover:bg-ink/5 hover:text-ink`;
 }
 
 export function AdminLayout() {
@@ -13,8 +13,11 @@ export function AdminLayout() {
     <div>
       <nav
         aria-label="Admin"
-        className="flex flex-wrap items-center gap-2 border-b border-muted/20 bg-surface px-4 py-3"
+        className="flex flex-wrap items-center gap-1 border-b border-ink/10 pb-3"
       >
+        <NavLink to="/admin" end className={navLinkClass}>
+          Dashboard
+        </NavLink>
         <NavLink to="/admin/categories" className={navLinkClass}>
           Categories
         </NavLink>
