@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from "@tanstack/react-query";
 import {
   createCategory,
   getAdminCategories,
@@ -6,6 +11,13 @@ import {
 } from "./adminCategories";
 import { queryKeys } from "./queryKeys";
 import type { UpdateCategoryInput } from "./adminCategories";
+
+function invalidateCategoryCaches(queryClient: QueryClient) {
+  return Promise.all([
+    queryClient.invalidateQueries({ queryKey: queryKeys.admin.categories }),
+    queryClient.invalidateQueries({ queryKey: queryKeys.categories }),
+  ]);
+}
 
 export function useAdminCategories() {
   return useQuery({
@@ -20,8 +32,7 @@ export function useUpdateCategory() {
     mutationFn: ({ id, input }: { id: string; input: UpdateCategoryInput }) =>
       updateCategory(id, input),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.categories });
-      queryClient.invalidateQueries({ queryKey: queryKeys.categories });
+      return invalidateCategoryCaches(queryClient);
     },
   });
 }
@@ -31,8 +42,7 @@ export function useCreateCategory() {
   return useMutation({
     mutationFn: createCategory,
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.admin.categories });
-      queryClient.invalidateQueries({ queryKey: queryKeys.categories });
+      return invalidateCategoryCaches(queryClient);
     },
   });
 }

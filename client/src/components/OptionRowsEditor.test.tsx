@@ -1,9 +1,11 @@
 // @vitest-environment jsdom
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { OptionRowsEditor } from "./OptionRowsEditor";
 import { createEmptyOption, type EditorOption } from "./optionRows";
+
+afterEach(cleanup);
 
 function EditorHarness({
   initialOptions,
@@ -91,7 +93,7 @@ describe("OptionRowsEditor", () => {
     expect(updatedRadios[1].checked).toBe(false);
   });
 
-  it("5. keeps typed text in other rows unchanged when a middle row is removed", () => {
+  it("5. keeps the same DOM element for remaining rows and detaches the removed row", () => {
     const seeded: EditorOption[] = [
       { key: 201, text: "", isCorrect: true },
       { key: 202, text: "", isCorrect: false },
@@ -105,13 +107,19 @@ describe("OptionRowsEditor", () => {
     fireEvent.change(inputs[1], { target: { value: "Middle to delete" } });
     fireEvent.change(inputs[2], { target: { value: "Omega answer" } });
 
-    // Remove the middle row (index 1)
+    const middleInput = inputs[1];
+    const omegaInput = inputs[2];
+
     const removeButtons = screen.getAllByRole("button", { name: /remove/i });
     fireEvent.click(removeButtons[1]);
+
+    expect(omegaInput.isConnected).toBe(true);
+    expect(middleInput.isConnected).toBe(false);
 
     const updatedInputs = screen.getAllByRole("textbox") as HTMLInputElement[];
     expect(updatedInputs).toHaveLength(2);
     expect(updatedInputs[0].value).toBe("Alpha answer");
+    expect(updatedInputs[1]).toBe(omegaInput);
     expect(updatedInputs[1].value).toBe("Omega answer");
   });
 });

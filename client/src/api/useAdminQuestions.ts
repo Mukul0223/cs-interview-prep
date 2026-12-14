@@ -36,7 +36,7 @@ export function useUpdateQuestion() {
     mutationFn: ({ id, input }: { id: string; input: UpdateQuestionInput }) =>
       updateQuestion(id, input),
     onSuccess: () => {
-      invalidateQuestionCaches(queryClient);
+      return invalidateQuestionCaches(queryClient);
     },
   });
 }
@@ -46,7 +46,7 @@ export function useCreateQuestion() {
   return useMutation({
     mutationFn: createQuestion,
     onSuccess: () => {
-      invalidateQuestionCaches(queryClient);
+      return invalidateQuestionCaches(queryClient);
     },
   });
 }
@@ -56,7 +56,7 @@ export function useDeactivateQuestion() {
   return useMutation({
     mutationFn: deactivateQuestion,
     onSuccess: () => {
-      invalidateQuestionCaches(queryClient);
+      return invalidateQuestionCaches(queryClient);
     },
   });
 }

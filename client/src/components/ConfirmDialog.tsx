@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useId, useRef } from "react";
 import { Button } from "./Button";
 
 export type ConfirmDialogProps = {
@@ -16,11 +16,13 @@ export function ConfirmDialog({
   title,
   message,
   confirmLabel,
-  isPending,
+  isPending = false,
   onConfirm,
   onCancel,
 }: ConfirmDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
+  const titleId = useId();
+
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
@@ -31,17 +33,19 @@ export function ConfirmDialog({
   return (
     <dialog
       ref={ref}
+      aria-labelledby={titleId}
       onCancel={onCancel}
-      className="backdrop:bg-ink/40"
-      aria-label="dialog"
+      className="m-auto w-full max-w-md rounded-sm border border-ink/15 bg-bg p-6 text-ink backdrop:bg-ink/40"
     >
-      <h2>{title}</h2>
-      <p>{message}</p>
-      <div>
+      <h2 id={titleId} className="text-lg font-semibold">
+        {title}
+      </h2>
+      <p className="mt-2 text-sm text-muted">{message}</p>
+      <div className="mt-6 flex justify-end gap-2">
         <Button onClick={onCancel} disabled={isPending}>
           Cancel
         </Button>
-        <Button onClick={onConfirm} disabled={isPending}>
+        <Button variant="primary" onClick={onConfirm} disabled={isPending}>
           {isPending ? `${confirmLabel}...` : confirmLabel}
         </Button>
       </div>

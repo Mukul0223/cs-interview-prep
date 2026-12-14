@@ -55,7 +55,7 @@ export function OptionRowsEditor({
 
   return (
     <fieldset disabled={disabled} className="space-y-3">
-      <legend className="text-sm font-medium text-ink">Answer Options</legend>
+      <legend className="text-sm font-medium text-ink">Answer options</legend>
 
       <div className="space-y-2">
         {options.map((option, index) => (
@@ -69,7 +69,6 @@ export function OptionRowsEditor({
                 aria-label={`Option ${index + 1} is correct`}
                 onChange={() => markCorrect(index)}
               />
-              <span className="sr-only">Option {index + 1} is correct</span>
             </label>
 
             <div className="flex-1">
@@ -83,6 +82,8 @@ export function OptionRowsEditor({
 
             <Button
               type="button"
+              size="sm"
+              aria-label={`Remove option ${index + 1}`}
               disabled={!canRemove}
               onClick={() => removeAt(index)}
             >

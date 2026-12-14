@@ -1,10 +1,7 @@
 import { useState, type SubmitEvent } from "react";
 import { Button } from "./Button";
-import type {
-  AdminQuestion,
-  QuestionInput,
-  UpdateQuestionInput,
-} from "../api/adminQuestions";
+import type { AdminQuestion, QuestionInput } from "../api/adminQuestions";
+import type { AdminCategory } from "../api/adminCategories";
 import { SelectField } from "./SelectField";
 import { TextAreaField } from "./TextAreaField";
 import { OptionRowsEditor } from "./OptionRowsEditor";
@@ -13,12 +10,6 @@ import {
   toEditorOptions,
   type EditorOption,
 } from "./optionRows";
-
-export type AdminCategory = {
-  id: string;
-  name: string;
-  slug?: string;
-};
 
 export type QuestionFormErrors = {
   categoryId?: string;
@@ -29,7 +20,7 @@ export type QuestionFormErrors = {
   form?: string;
 };
 
-export type QuestionFormValues = QuestionInput | UpdateQuestionInput;
+export type QuestionFormValues = QuestionInput;
 
 export type QuestionFormProps = {
   mode: "create" | "edit";
@@ -66,7 +57,7 @@ export function QuestionForm({
     initial?.explanation ?? "",
   );
   const [difficulty, setDifficulty] = useState<"EASY" | "MEDIUM" | "HARD">(
-    initial?.difficulty ?? "EASY",
+    initial?.difficulty ?? "MEDIUM",
   );
   const [options, setOptions] = useState<EditorOption[]>(() =>
     getInitialOptions(initial),
@@ -102,7 +93,6 @@ export function QuestionForm({
       options: plainOptions,
     };
 
-    console.log("QuestionForm submit payload:", values);
     onSubmit(values);
   }
 
@@ -181,7 +171,7 @@ export function QuestionForm({
       />
 
       <div className="flex items-center gap-2 pt-2">
-        <Button type="submit" disabled={isPending}>
+        <Button type="submit" variant="primary" disabled={isPending}>
           {isPending
             ? mode === "create"
               ? "Creating..."

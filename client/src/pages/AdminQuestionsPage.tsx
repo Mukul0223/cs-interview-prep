@@ -1,11 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
-import type {
-  AdminQuestion,
-  QuestionFilters,
-  QuestionInput,
-  UpdateQuestionInput,
-} from "../api/adminQuestions";
+import type { AdminQuestion, QuestionFilters } from "../api/adminQuestions";
+import { ApiRequestError } from "../api/http";
 import {
   useAdminQuestions,
   useCreateQuestion,
@@ -13,7 +9,10 @@ import {
   useUpdateQuestion,
 } from "../api/useAdminQuestions";
 import { useAdminCategories } from "../api/useAdminCategories";
+import { Button } from "../components/Button";
 import { ConfirmDialog } from "../components/ConfirmDialog";
+import { EmptyState } from "../components/EmptyState";
+import { ErrorMessage } from "../components/ErrorMessage";
 import { Pagination } from "../components/Pagination";
 import {
   QuestionForm,
@@ -21,35 +20,29 @@ import {
   type QuestionFormValues,
 } from "../components/QuestionForm";
 import { QuestionTable } from "../components/QuestionTable";
-import { Button } from "../components/Button";
+import { SelectField } from "../components/SelectField";
 
-type ApiErrorDetail = {
+type ValidationDetail = {
   field?: string;
   message?: string;
 };
 
-type ApiErrorShape = {
-  code?: string;
-  message?: string;
-  details?: ApiErrorDetail[];
-};
-
-// const PAGE_SIZE = 10;
-
 function toQuestionFormErrors(error: unknown): QuestionFormErrors {
-  const err = (error ?? {}) as ApiErrorShape;
+  if (!(error instanceof ApiRequestError)) {
+    return { form: "Something went wrong. Try again." };
+  }
 
-  if (err.code === "QUESTION_HAS_ANSWERS") {
+  if (error.code === "QUESTION_HAS_ANSWERS") {
     return {
-      form:
-        err.message ??
-        "Cannot modify or deactivate a question that already has answers.",
+      form: error.message,
     };
   }
 
-  if (err.code === "VALIDATION_ERROR") {
+  if (error.code === "VALIDATION_ERROR") {
     const mapped: QuestionFormErrors = {};
-    const details = Array.isArray(err.details) ? err.details : [];
+    const details = Array.isArray(error.details)
+      ? (error.details as ValidationDetail[])
+      : [];
 
     for (const detail of details) {
       const field = detail.field ?? "";
@@ -76,14 +69,14 @@ function toQuestionFormErrors(error: unknown): QuestionFormErrors {
     );
 
     if (!hasAnyFieldError) {
-      mapped.form = err.message ?? "Please check your inputs and try again.";
+      mapped.form = error.message || "Please check your inputs and try again.";
     }
 
     return mapped;
   }
 
   return {
-    form: err.message ?? "Something went wrong while saving the question.",
+    form: error.message || "Something went wrong. Try again.",
   };
 }
 
@@ -117,7 +110,6 @@ export function AdminQuestionsPage() {
   const [formErrors, setFormErrors] = useState<QuestionFormErrors>({});
   const [deactivating, setDeactivating] = useState<AdminQuestion | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
-  const [resetCounter, setResetCounter] = useState(0);
 
   function updateFilters(next: { category?: string; status?: string }) {
     const params = new URLSearchParams(searchParams);
@@ -156,14 +148,12 @@ export function AdminQuestionsPage() {
   function openCreate() {
     setFormErrors({});
     setActionError(null);
-    setResetCounter((c) => c + 1);
     setEditing("new");
   }
 
   function openEdit(question: AdminQuestion) {
     setFormErrors({});
     setActionError(null);
-    setResetCounter((c) => c + 1);
     setEditing(question);
   }
 
@@ -179,11 +169,11 @@ export function AdminQuestionsPage() {
 
     try {
       if (editing === "new") {
-        await createMutation.mutateAsync(values as QuestionInput);
+        await createMutation.mutateAsync(values);
       } else if (editing) {
         await updateMutation.mutateAsync({
           id: editing.id,
-          input: values as UpdateQuestionInput,
+          input: values,
         });
       }
       setEditing(null);
@@ -200,9 +190,10 @@ export function AdminQuestionsPage() {
       await deactivateMutation.mutateAsync(deactivating.id);
       setDeactivating(null);
     } catch (err) {
-      const apiErr = err as ApiErrorShape;
       setActionError(
-        apiErr?.message ?? "Failed to deactivate question. Please try again.",
+        err instanceof ApiRequestError
+          ? err.message
+          : "Something went wrong. Try again.",
       );
       setDeactivating(null);
     }
@@ -214,10 +205,10 @@ export function AdminQuestionsPage() {
       { id: question.id, input: { isActive: true } },
       {
         onError: (err) => {
-          const apiErr = err as ApiErrorShape;
           setActionError(
-            apiErr?.message ??
-              "Failed to reactivate question. Please try again.",
+            err instanceof ApiRequestError
+              ? err.message
+              : "Something went wrong. Try again.",
           );
         },
       },
@@ -227,7 +218,7 @@ export function AdminQuestionsPage() {
   const categories = categoriesQuery.data ?? [];
   const questions = questionsQuery.data?.questions ?? [];
   const total = questionsQuery.data?.total ?? 0;
-  const pageSize = questionsQuery.data?.pageSize ?? 10;
+  const pageSize = questionsQuery.data?.pageSize ?? 20;
 
   const isFormPending = createMutation.isPending || updateMutation.isPending;
   const busyId = deactivateMutation.isPending
@@ -239,7 +230,7 @@ export function AdminQuestionsPage() {
   return (
     <section className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold text-ink">Questions</h1>
+        <h1 className="text-2xl font-bold">Questions</h1>
         <Button variant="primary" onClick={openCreate}>
           New Question
         </Button>
@@ -247,34 +238,28 @@ export function AdminQuestionsPage() {
 
       {/* Filters */}
       <div className="flex flex-wrap items-end gap-4">
-        <label className="space-y-1 text-sm">
-          <span className="block text-muted">Category</span>
-          <select
-            value={category}
-            onChange={(e) => updateFilters({ category: e.target.value })}
-            className="rounded-sm border border-muted bg-bg px-3 py-1.5 text-ink"
-          >
-            <option value="">All categories</option>
-            {categories.map((cat) => (
-              <option key={cat.id} value={cat.slug ?? cat.id}>
-                {cat.name}
-              </option>
-            ))}
-          </select>
-        </label>
+        <SelectField
+          label="Category"
+          value={category}
+          onChange={(e) => updateFilters({ category: e.target.value })}
+        >
+          <option value="">All categories</option>
+          {categories.map((cat) => (
+            <option key={cat.id} value={cat.slug}>
+              {cat.name}
+            </option>
+          ))}
+        </SelectField>
 
-        <label className="space-y-1 text-sm">
-          <span className="block text-muted">Status</span>
-          <select
-            value={status}
-            onChange={(e) => updateFilters({ status: e.target.value })}
-            className="rounded-sm border border-muted bg-bg px-3 py-1.5 text-ink"
-          >
-            <option value="all">All</option>
-            <option value="active">Active</option>
-            <option value="inactive">Inactive</option>
-          </select>
-        </label>
+        <SelectField
+          label="Status"
+          value={status}
+          onChange={(e) => updateFilters({ status: e.target.value })}
+        >
+          <option value="all">All</option>
+          <option value="active">Active</option>
+          <option value="inactive">Inactive</option>
+        </SelectField>
       </div>
 
       {actionError && (
@@ -290,7 +275,7 @@ export function AdminQuestionsPage() {
             {editing === "new" ? "Create Question" : "Edit Question"}
           </h2>
           <QuestionForm
-            key={`${editing === "new" ? "create" : `edit-${editing.id}`}-${resetCounter}`}
+            key={editing === "new" ? "create" : `edit-${editing.id}`}
             mode={editing === "new" ? "create" : "edit"}
             initial={editing === "new" ? undefined : editing}
             categories={categories}
@@ -304,20 +289,19 @@ export function AdminQuestionsPage() {
 
       {/* Four List States */}
       {questionsQuery.isPending && !questionsQuery.data ? (
-        <div aria-busy="true" className="space-y-2">
-          <div className="h-10 w-full animate-pulse rounded-sm bg-surface" />
-          <div className="h-10 w-full animate-pulse rounded-sm bg-surface" />
-          <div className="h-10 w-full animate-pulse rounded-sm bg-surface" />
+        <div role="status" className="space-y-2">
+          <span className="sr-only">Loading questions</span>
+          <div className="h-10 w-full rounded-sm bg-surface motion-safe:animate-pulse" />
+          <div className="h-10 w-full rounded-sm bg-surface motion-safe:animate-pulse" />
+          <div className="h-10 w-full rounded-sm bg-surface motion-safe:animate-pulse" />
         </div>
       ) : questionsQuery.isError ? (
-        <div role="alert" className="space-y-2 py-6">
-          <p className="text-sm text-error">Failed to load questions.</p>
-          <Button onClick={() => questionsQuery.refetch()}>Retry</Button>
-        </div>
+        <ErrorMessage
+          message="Couldn't load questions."
+          onRetry={() => questionsQuery.refetch()}
+        />
       ) : questions.length === 0 ? (
-        <p className="py-6 text-sm text-muted">
-          No questions match the selected filters.
-        </p>
+        <EmptyState title="No questions match the selected filters" />
       ) : (
         <>
           <QuestionTable

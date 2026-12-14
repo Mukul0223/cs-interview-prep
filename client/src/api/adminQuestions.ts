@@ -66,10 +66,10 @@ export async function getAdminQuestions(
 
   const queryString = params.toString();
 
-  const data = await apiFetch<{ questions: QuestionListResponse }>(
-    `/admin/questions/${queryString}`,
+  const data = await apiFetch<QuestionListResponse>(
+    `/admin/questions?${queryString}`,
   );
-  return data.questions;
+  return data;
 }
 
 export async function createQuestion(

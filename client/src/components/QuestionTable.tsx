@@ -9,6 +9,12 @@ export type QuestionTableProps = {
   onReactivate: (question: AdminQuestion) => void;
 };
 
+const DIFFICULTY_LABELS: Record<AdminQuestion["difficulty"], string> = {
+  EASY: "Easy",
+  MEDIUM: "Medium",
+  HARD: "Hard",
+};
+
 export function QuestionTable({
   questions,
   busyId = null,
@@ -37,60 +43,55 @@ export function QuestionTable({
           </tr>
         </thead>
         <tbody>
-          {questions.length === 0 ? (
-            <tr>
-              <td colSpan={4} className="py-6 text-center text-muted">
-                No questions found.
-              </td>
-            </tr>
-          ) : (
-            questions.map((question) => {
-              const isRowBusy = busyId === question.id;
+          {questions.map((question) => {
+            const isRowBusy = busyId === question.id;
 
-              return (
-                <tr key={question.id} className="border-b border-muted/50">
-                  <td className="py-3 pr-4">
-                    <div className="font-medium text-ink">
-                      {question.prompt}
-                    </div>
-                    <div className="text-xs text-muted">
-                      {question.categorySlug}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3 text-ink">{question.difficulty}</td>
-                  <td className="px-4 py-3 text-ink">
-                    {question.isActive ? "Active" : "Inactive"}
-                  </td>
-                  <td className="py-3 pl-4 text-right">
-                    <div className="inline-flex items-center gap-2">
+            return (
+              <tr key={question.id} className="border-b border-muted/50">
+                <td className="py-3 pr-4">
+                  <div className="font-medium text-ink">{question.prompt}</div>
+                  <div className="text-xs text-muted">
+                    {question.categorySlug}
+                  </div>
+                </td>
+                <td className="px-4 py-3 text-ink">
+                  {DIFFICULTY_LABELS[question.difficulty]}
+                </td>
+                <td className="px-4 py-3 text-ink">
+                  {question.isActive ? "Active" : "Inactive"}
+                </td>
+                <td className="py-3 pl-4 text-right">
+                  <div className="inline-flex items-center gap-2">
+                    <Button
+                      size="sm"
+                      disabled={isRowBusy}
+                      onClick={() => onEdit(question)}
+                    >
+                      Edit
+                    </Button>
+                    {question.isActive ? (
                       <Button
+                        size="sm"
                         disabled={isRowBusy}
-                        onClick={() => onEdit(question)}
+                        onClick={() => onDeactivate(question)}
                       >
-                        Edit
+                        {isRowBusy ? "Working..." : "Deactivate"}
                       </Button>
-                      {question.isActive ? (
-                        <Button
-                          disabled={isRowBusy}
-                          onClick={() => onDeactivate(question)}
-                        >
-                          {isRowBusy ? "Working..." : "Deactivate"}
-                        </Button>
-                      ) : (
-                        <Button
-                          type="button"
-                          disabled={isRowBusy}
-                          onClick={() => onReactivate(question)}
-                        >
-                          {isRowBusy ? "Working..." : "Reactivate"}
-                        </Button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
-              );
-            })
-          )}
+                    ) : (
+                      <Button
+                        type="button"
+                        size="sm"
+                        disabled={isRowBusy}
+                        onClick={() => onReactivate(question)}
+                      >
+                        {isRowBusy ? "Working..." : "Reactivate"}
+                      </Button>
+                    )}
+                  </div>
+                </td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>
