@@ -11,6 +11,7 @@ import { AdminRoute } from "./auth/AdminRoute";
 import { AdminLayout } from "./components/AdminLayout";
 import { ComingSoon } from "./components/ComingSoon";
 import { AdminCategoriesPage } from "./pages/AdminCategoriesPage";
+import { AdminQuestionsPage } from "./pages/AdminQuestionsPage";
 
 export function App() {
   return (
@@ -27,10 +28,7 @@ export function App() {
             <Route index element={<AdminPage />} />
 
             <Route path="categories" element={<AdminCategoriesPage />} />
-            <Route
-              path="questions"
-              element={<ComingSoon title="Questions" />}
-            />
+            <Route path="questions" element={<AdminQuestionsPage />} />
             <Route
               path="resources"
               element={<ComingSoon title="Resources" />}
