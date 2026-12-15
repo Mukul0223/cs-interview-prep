@@ -1,0 +1,133 @@
+.markdown {
+  font-family: var(--font-body);
+  font-size: var(--text-16);
+  color: var(--ink);
+  line-height: 1.65;
+}
+
+.markdown > * + * {
+  margin-top: var(--text-14);
+}
+
+.markdown h1,
+.markdown h2,
+.markdown h3,
+.markdown h4 {
+  font-weight: 700;
+  line-height: 1.3;
+  color: var(--ink);
+  margin-top: var(--text-24);
+  margin-bottom: var(--text-14);
+}
+
+.markdown h1 {
+  font-size: var(--text-32);
+}
+
+.markdown h2 {
+  font-size: var(--text-24);
+}
+
+.markdown h3 {
+  font-size: var(--text-20);
+}
+
+.markdown h4 {
+  font-size: var(--text-16);
+}
+
+.markdown p {
+  font-size: var(--text-16);
+  margin-top: var(--text-14);
+  margin-bottom: var(--text-14);
+}
+
+.markdown ul,
+.markdown ol {
+  padding-left: var(--text-24);
+  margin-top: var(--text-14);
+  margin-bottom: var(--text-16);
+}
+
+.markdown ul {
+  list-style-type: disc;
+}
+
+.markdown ol {
+  list-style-type: decimal;
+}
+
+.markdown li + li {
+  margin-top: 0.375rem;
+}
+
+.markdown a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+
+.markdown a:hover {
+  opacity: 0.85;
+}
+
+.markdown code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: var(--text-14);
+  background-color: var(--surface);
+  color: var(--ink);
+  padding: 0.125rem 0.375rem;
+  border-radius: var(--radius);
+}
+
+.markdown pre {
+  background-color: var(--surface);
+  color: var(--ink);
+  padding: var(--text-16);
+  border-radius: var(--radius);
+  border: 1px solid var(--muted);
+  overflow-x: auto;
+  margin-top: var(--text-16);
+  margin-bottom: var(--text-16);
+}
+
+.markdown pre code {
+  background-color: transparent;
+  padding: 0;
+  border-radius: 0;
+  font-size: var(--text-14);
+}
+
+.markdown blockquote {
+  border-left: 3px solid var(--accent);
+  padding-left: var(--text-16);
+  color: var(--muted);
+  margin-top: var(--text-16);
+  margin-bottom: var(--text-16);
+}
+
+.markdown .overflow-x-auto {
+  width: 100%;
+  overflow-x: auto;
+  margin-top: var(--text-16);
+  margin-bottom: var(--text-16);
+  border-radius: var(--radius);
+}
+
+.markdown table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: var(--text-14);
+}
+
+.markdown th,
+.markdown td {
+  border: 1px solid var(--muted);
+  padding: 0.5rem 0.75rem;
+  text-align: left;
+}
+
+.markdown th {
+  font-weight: 600;
+  background-color: var(--surface);
+  color: var(--ink);
+}
