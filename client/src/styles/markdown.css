@@ -70,6 +70,10 @@
   opacity: 0.85;
 }
 
+.markdown > :first-child {
+  margin-top: 0;
+}
+
 .markdown code {
   font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
   font-size: var(--text-14);

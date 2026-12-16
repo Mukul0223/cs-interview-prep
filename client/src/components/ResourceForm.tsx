@@ -5,10 +5,11 @@ import { SelectField } from "./SelectField";
 import { TextAreaField } from "./TextAreaField";
 import { CheckboxField } from "./CheckboxField";
 import { MarkdownView } from "./MarkdownView";
-import type {
-  AdminResource,
-  ResourceInput,
-  ResourceKind,
+import {
+  RESOURCE_KINDS,
+  type AdminResource,
+  type ResourceInput,
+  type ResourceKind,
 } from "../api/adminResources";
 import type { AdminCategory } from "../api/adminCategories";
 
@@ -55,7 +56,7 @@ export function ResourceForm({
 }: ResourceFormProps) {
   const [title, setTitle] = useState<string>(initial?.title ?? "");
   const [slug, setSlug] = useState<string>(initial?.slug ?? "");
-  const [kind, setKind] = useState<ResourceKind>(initial?.kind ?? "MEDIUM");
+  const [kind, setKind] = useState<ResourceKind>(initial?.kind ?? "NOTE");
   const [categoryId, setCategoryId] = useState<string>(() =>
     resolveInitialCategoryId(initial, categories),
   );
@@ -109,68 +110,74 @@ export function ResourceForm({
         </p>
       )}
 
-      <TextField
-        label="Title"
-        value={title}
-        disabled={isPending}
-        error={errors.title}
-        onChange={(e) => {
-          setLocalError(null);
-          setTitle(e.target.value);
-        }}
-      />
-
-      <div>
+      <div className="grid gap-4 sm:grid-cols-2">
         <TextField
-          label="Slug"
-          value={slug}
-          disabled={isPending || isEdit}
-          readOnly={isEdit}
-          error={errors.slug}
+          label="Title"
+          value={title}
+          disabled={isPending}
+          error={errors.title}
           onChange={(e) => {
             setLocalError(null);
-            setSlug(e.target.value);
+            setTitle(e.target.value);
           }}
         />
-        {isEdit && (
-          <p className="mt-1 text-xs text-muted">
-            Slug cannot be changed after creation.
-          </p>
-        )}
+
+        <div>
+          <TextField
+            label="Slug"
+            value={slug}
+            disabled={isPending || isEdit}
+            readOnly={isEdit}
+            error={errors.slug}
+            onChange={(e) => {
+              setLocalError(null);
+              setSlug(e.target.value);
+            }}
+          />
+          {isEdit && (
+            <p className="mt-1 text-xs text-muted">
+              Slug cannot be changed after creation.
+            </p>
+          )}
+        </div>
       </div>
 
-      <SelectField
-        label="Kind"
-        value={kind}
-        disabled={isPending}
-        error={errors.kind}
-        onChange={(e) => {
-          setLocalError(null);
-          setKind(e.target.value as ResourceKind);
-        }}
-      >
-        <option value="EASY">Easy</option>
-        <option value="MEDIUM">Medium</option>
-        <option value="HARD">Hard</option>
-      </SelectField>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <SelectField
+          label="Kind"
+          value={kind}
+          disabled={isPending}
+          error={errors.kind}
+          onChange={(e) => {
+            setLocalError(null);
+            setKind(e.target.value as ResourceKind);
+          }}
+        >
+          {RESOURCE_KINDS.map(({ value, label }) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </SelectField>
 
-      <SelectField
-        label="Category"
-        value={categoryId}
-        disabled={isPending}
-        error={errors.categoryId}
-        onChange={(e) => {
-          setLocalError(null);
-          setCategoryId(e.target.value);
-        }}
-      >
-        <option value="">No category</option>
-        {categories.map((cat) => (
-          <option key={cat.id} value={cat.id}>
-            {cat.name}
-          </option>
-        ))}
-      </SelectField>
+        <SelectField
+          label="Category"
+          value={categoryId}
+          disabled={isPending}
+          error={errors.categoryId}
+          onChange={(e) => {
+            setLocalError(null);
+            setCategoryId(e.target.value);
+          }}
+        >
+          <option value="">No category</option>
+          {categories.map((cat) => (
+            <option key={cat.id} value={cat.id}>
+              {cat.name}
+            </option>
+          ))}
+        </SelectField>
+      </div>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <TextAreaField
@@ -188,7 +195,7 @@ export function ResourceForm({
 
         <section aria-label="Preview" className="space-y-1">
           <p className="text-sm font-medium">Preview</p>
-          <div className="min-h-72 rounded border p-3">
+          <div className="min-h-72 rounded-sm border border-muted p-3">
             {bodyMarkdown.trim() === "" ? (
               <p className="text-sm text-muted">Nothing to preview yet.</p>
             ) : (

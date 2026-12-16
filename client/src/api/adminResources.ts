@@ -1,6 +1,12 @@
 import { apiFetch } from "./http";
 
-export type ResourceKind = "EASY" | "MEDIUM" | "HARD";
+export type ResourceKind = "NOTE" | "TABLE" | "CHEATSHEET";
+
+export const RESOURCE_KINDS: { value: ResourceKind; label: string }[] = [
+  { value: "NOTE", label: "Note" },
+  { value: "TABLE", label: "Table" },
+  { value: "CHEATSHEET", label: "Cheat sheet" },
+];
 
 export type AdminResource = {
   id: string;

@@ -8,6 +8,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { AdminResource, ResourceKind } from "../api/adminResources";
 import {
@@ -46,7 +47,7 @@ function makeResource(overrides: Partial<AdminResource> = {}): AdminResource {
     id: "res-1",
     slug: "big-o-guide",
     title: "Big-O Guide",
-    kind: "EASY" as ResourceKind,
+    kind: "NOTE",
     categorySlug: "algorithms",
     bodyMarkdown: "## Complexity\n\n- O(1)",
     updatedAt: "2026-05-01T12:00:00.000Z",
@@ -56,7 +57,7 @@ function makeResource(overrides: Partial<AdminResource> = {}): AdminResource {
   };
 }
 
-function renderPage() {
+function renderPage(initialEntries: string[] = ["/admin/resources"]) {
   const queryClient = new QueryClient({
     defaultOptions: {
       queries: { retry: false },
@@ -66,7 +67,9 @@ function renderPage() {
 
   return render(
     <QueryClientProvider client={queryClient}>
-      <AdminResourcesPage />
+      <MemoryRouter initialEntries={initialEntries}>
+        <AdminResourcesPage />
+      </MemoryRouter>
     </QueryClientProvider>,
   );
 }
@@ -104,7 +107,7 @@ describe("AdminResourcesPage", () => {
         id: "1",
         title: "Big-O Cheat Sheet",
         slug: "big-o",
-        kind: "EASY" as ResourceKind,
+        kind: "CHEATSHEET",
         categorySlug: "algorithms",
         isPublished: true,
       }),
@@ -112,20 +115,109 @@ describe("AdminResourcesPage", () => {
         id: "2",
         title: "Sorting Notes",
         slug: "sorting-notes",
-        kind: "MEDIUM" as ResourceKind,
+        kind: "NOTE",
         categorySlug: null,
         isPublished: false,
+      }),
+      makeResource({
+        id: "3",
+        title: "Complexity Matrix",
+        slug: "complexity-matrix",
+        kind: "TABLE",
+        categorySlug: "systems",
+        isPublished: true,
       }),
     ]);
 
     renderPage();
 
-    expect(await screen.findByText("Big-O Cheat Sheet")).toBeTruthy();
+    const table = await screen.findByRole("table");
+    const inTable = within(table);
+
+    expect(inTable.getByText("Big-O Cheat Sheet")).toBeTruthy();
+    expect(inTable.getByText("Cheat sheet")).toBeTruthy();
+    expect(inTable.getByText("algorithms")).toBeTruthy();
+
+    expect(inTable.getByText("Sorting Notes")).toBeTruthy();
+    expect(inTable.getByText("Note")).toBeTruthy();
+    expect(inTable.getByText("—")).toBeTruthy();
+    expect(inTable.getByText("Draft")).toBeTruthy();
+
+    expect(inTable.getByText("Complexity Matrix")).toBeTruthy();
+    expect(inTable.getByText("Table")).toBeTruthy();
+    expect(inTable.getByText("systems")).toBeTruthy();
+    expect(inTable.getAllByText("Published")).toHaveLength(2);
+  });
+
+  it("offers exactly Note, Table and Cheat sheet in the Kind dropdown", async () => {
+    mockedGetAdminResources.mockResolvedValue([]);
+
+    renderPage();
+    fireEvent.click(screen.getByRole("button", { name: /new resource/i }));
+
+    const kindSelect = screen.getByLabelText(/kind/i) as HTMLSelectElement;
+    const optionTexts = Array.from(kindSelect.options).map((opt) =>
+      opt.textContent?.trim(),
+    );
+
+    expect(optionTexts).toEqual(["Note", "Table", "Cheat sheet"]);
+  });
+
+  it("filters rows by Kind = Table, No category, and shows empty message on impossible combination", async () => {
+    mockedGetAdminResources.mockResolvedValue([
+      makeResource({
+        id: "1",
+        title: "Sorting Notes",
+        slug: "sorting-notes",
+        kind: "NOTE",
+        categorySlug: null,
+        isPublished: false,
+      }),
+      makeResource({
+        id: "2",
+        title: "Complexity Matrix",
+        slug: "complexity-matrix",
+        kind: "TABLE",
+        categorySlug: "systems",
+        isPublished: true,
+      }),
+      makeResource({
+        id: "3",
+        title: "Uncategorized Table",
+        slug: "uncategorized-table",
+        kind: "TABLE",
+        categorySlug: null,
+        isPublished: true,
+      }),
+    ]);
+
+    renderPage();
+    await screen.findByText("Sorting Notes");
+
+    const kindSelect = screen.getByLabelText(/kind/i) as HTMLSelectElement;
+    const categorySelect = screen.getByLabelText(
+      /category/i,
+    ) as HTMLSelectElement;
+
+    // 1. Choosing Kind = Table hides non-table rows
+    fireEvent.change(kindSelect, { target: { value: "TABLE" } });
+    expect(screen.queryByText("Sorting Notes")).toBeNull();
+    expect(screen.getByText("Complexity Matrix")).toBeTruthy();
+    expect(screen.getByText("Uncategorized Table")).toBeTruthy();
+
+    // Reset Kind to All and choose "No category" -> shows only uncategorized rows
+    fireEvent.change(kindSelect, { target: { value: "" } });
+    fireEvent.change(categorySelect, { target: { value: "__none__" } });
     expect(screen.getByText("Sorting Notes")).toBeTruthy();
-    expect(screen.getByText("algorithms")).toBeTruthy();
-    expect(screen.getByText("—")).toBeTruthy();
-    expect(screen.getByText("Published")).toBeTruthy();
-    expect(screen.getByText("Draft")).toBeTruthy();
+    expect(screen.getByText("Uncategorized Table")).toBeTruthy();
+    expect(screen.queryByText("Complexity Matrix")).toBeNull();
+
+    // 2. Impossible combination (Kind = NOTE + Category = algorithms) -> empty message
+    fireEvent.change(categorySelect, { target: { value: "algorithms" } });
+    fireEvent.change(kindSelect, { target: { value: "NOTE" } });
+    expect(
+      await screen.findByText("No resources match the selected filters"),
+    ).toBeTruthy();
   });
 
   it("creates a resource with exact payload and refetches the list", async () => {
@@ -136,6 +228,7 @@ describe("AdminResourcesPage", () => {
         id: "2",
         title: "Binary Search",
         slug: "binary-search",
+        kind: "NOTE",
         isPublished: false,
       }),
     ];
@@ -157,11 +250,6 @@ describe("AdminResourcesPage", () => {
       target: { value: "binary-search" },
     });
 
-    const kindSelect = screen.queryByLabelText(/kind/i);
-    if (kindSelect) {
-      fireEvent.change(kindSelect, { target: { value: "EASY" } });
-    }
-
     const markdownBox =
       screen.queryByLabelText(/markdown/i) ?? screen.queryByLabelText(/body/i);
     if (markdownBox) {
@@ -181,8 +269,8 @@ describe("AdminResourcesPage", () => {
       categoryId: null,
       slug: "binary-search",
       title: "Binary Search",
-      kind: payload.kind,
-      bodyMarkdown: payload.bodyMarkdown,
+      kind: "NOTE" satisfies ResourceKind,
+      bodyMarkdown: "# Binary Search",
       isPublished: false,
     });
 
@@ -214,7 +302,7 @@ describe("AdminResourcesPage", () => {
 
     const kindSelect = screen.queryByLabelText(/kind/i);
     if (kindSelect) {
-      fireEvent.change(kindSelect, { target: { value: "EASY" } });
+      fireEvent.change(kindSelect, { target: { value: "TABLE" } });
     }
 
     const markdownBox =
@@ -229,11 +317,13 @@ describe("AdminResourcesPage", () => {
 
     expect(await screen.findByText(/slug is already taken/i)).toBeTruthy();
   });
+
   it("keeps slug read-only on edit and sends payload without slug and with categoryId from slug", async () => {
     const existing = makeResource({
       id: "res-1",
       slug: "big-o-guide",
       title: "Big-O Guide",
+      kind: "CHEATSHEET",
       categorySlug: "algorithms",
     });
 
@@ -278,6 +368,7 @@ describe("AdminResourcesPage", () => {
     const draft = makeResource({
       id: "res-draft",
       title: "Draft Note",
+      kind: "NOTE",
       isPublished: false,
     });
 
@@ -346,6 +437,7 @@ describe("AdminResourcesPage", () => {
     const draft = makeResource({
       id: "res-fail",
       title: "Failing Toggle",
+      kind: "TABLE",
       isPublished: false,
     });
 

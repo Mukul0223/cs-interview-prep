@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import type { AdminResource } from "../api/adminResources";
 import { getFieldErrors } from "../api/fieldErrors";
 import { ApiRequestError } from "../api/http";
@@ -13,6 +14,7 @@ import { Button } from "../components/Button";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { EmptyState } from "../components/EmptyState";
 import { ErrorMessage } from "../components/ErrorMessage";
+import { ResourceFilters } from "../components/ResourceFilters";
 import {
   ResourceForm,
   type ResourceFormErrors,
@@ -45,6 +47,13 @@ function toFormErrors(error: unknown): ResourceFormErrors {
 }
 
 export function AdminResourcesPage() {
+  const [searchParams, setSearchParams] = useSearchParams();
+  const category = searchParams.get("category") ?? "";
+  const kind = searchParams.get("kind") ?? "";
+  const rawStatus = searchParams.get("status") ?? "all";
+  const status =
+    rawStatus === "published" || rawStatus === "draft" ? rawStatus : "all";
+
   const { data, isPending, isError, refetch } = useAdminResources();
   const { data: categories = [] } = useAdminCategories();
   const create = useCreateResource();
@@ -55,6 +64,43 @@ export function AdminResourcesPage() {
   const [formErrors, setFormErrors] = useState<ResourceFormErrors>({});
   const [deleting, setDeleting] = useState<AdminResource | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
+
+  function updateFilterParam(
+    key: "category" | "kind" | "status",
+    value: string,
+  ) {
+    const next = new URLSearchParams(searchParams);
+    if (!value || (key === "status" && value === "all")) {
+      next.delete(key);
+    } else {
+      next.set(key, value);
+    }
+    setSearchParams(next);
+  }
+
+  const filteredResources = useMemo(() => {
+    const rows = data ?? [];
+    return rows.filter((resource) => {
+      if (category === "__none__") {
+        if (resource.categorySlug !== null) return false;
+      } else if (category) {
+        if (resource.categorySlug !== category) return false;
+      }
+
+      if (kind && resource.kind !== kind) {
+        return false;
+      }
+
+      if (status === "published" && !resource.isPublished) {
+        return false;
+      }
+      if (status === "draft" && resource.isPublished) {
+        return false;
+      }
+
+      return true;
+    });
+  }, [data, category, kind, status]);
 
   function openCreate() {
     setFormErrors({});
@@ -170,16 +216,32 @@ export function AdminResourcesPage() {
         )}
 
         {!isPending && !isError && data && data.length > 0 && (
-          <ResourceTable
-            resources={data}
-            busyId={busyId}
-            onEdit={openEdit}
-            onTogglePublished={handleTogglePublish}
-            onDelete={(resource) => {
-              setActionError(null);
-              setDeleting(resource);
-            }}
-          />
+          <div className="space-y-4">
+            <ResourceFilters
+              categories={categories}
+              category={category}
+              kind={kind}
+              status={status}
+              onCategoryChange={(value) => updateFilterParam("category", value)}
+              onKindChange={(value) => updateFilterParam("kind", value)}
+              onStatusChange={(value) => updateFilterParam("status", value)}
+            />
+
+            {filteredResources.length === 0 ? (
+              <EmptyState title="No resources match the selected filters" />
+            ) : (
+              <ResourceTable
+                resources={filteredResources}
+                busyId={busyId}
+                onEdit={openEdit}
+                onTogglePublished={handleTogglePublish}
+                onDelete={(resource) => {
+                  setActionError(null);
+                  setDeleting(resource);
+                }}
+              />
+            )}
+          </div>
         )}
 
         {actionError && (

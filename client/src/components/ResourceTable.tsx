@@ -1,4 +1,4 @@
-import type { AdminResource, ResourceKind } from "../api/adminResources";
+import { type AdminResource, RESOURCE_KINDS } from "../api/adminResources";
 import { Button } from "./Button";
 
 export type ResourceTableProps = {
@@ -7,12 +7,6 @@ export type ResourceTableProps = {
   onEdit: (resource: AdminResource) => void;
   onTogglePublished: (resource: AdminResource) => void;
   onDelete: (resource: AdminResource) => void;
-};
-
-const RESOURCE_KIND_LABELS: Record<ResourceKind, string> = {
-  EASY: "Easy",
-  MEDIUM: "Medium",
-  HARD: "Hard",
 };
 
 const headerCell = "px-4 py-3 font-semibold";
@@ -61,7 +55,7 @@ export function ResourceTable({
                 <div className="text-muted">{resource.slug}</div>
               </td>
               <td className="px-4 py-3">
-                {RESOURCE_KIND_LABELS[resource.kind]}
+                {RESOURCE_KINDS.find((k) => k.value === resource.kind)?.label}
               </td>
               <td className="px-4 py-3">{resource.categorySlug || "—"}</td>
               <td className="px-4 py-3">
