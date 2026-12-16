@@ -75,7 +75,7 @@ function renderPage(initialEntries: string[] = ["/admin/resources"]) {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
+  vi.resetAllMocks();
 
   if (typeof HTMLDialogElement !== "undefined") {
     HTMLDialogElement.prototype.showModal = vi.fn(function (
@@ -155,7 +155,7 @@ describe("AdminResourcesPage", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: /new resource/i }));
 
-    const kindSelect = screen.getByLabelText(/kind/i) as HTMLSelectElement;
+    const kindSelect = screen.getByLabelText("Kind") as HTMLSelectElement;
     const optionTexts = Array.from(kindSelect.options).map((opt) =>
       opt.textContent?.trim(),
     );
@@ -194,9 +194,11 @@ describe("AdminResourcesPage", () => {
     renderPage();
     await screen.findByText("Sorting Notes");
 
-    const kindSelect = screen.getByLabelText(/kind/i) as HTMLSelectElement;
+    const kindSelect = screen.getByLabelText(
+      "Filter by kind",
+    ) as HTMLSelectElement;
     const categorySelect = screen.getByLabelText(
-      /category/i,
+      "Filter by category",
     ) as HTMLSelectElement;
 
     // 1. Choosing Kind = Table hides non-table rows
@@ -243,18 +245,15 @@ describe("AdminResourcesPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /new resource/i }));
 
-    fireEvent.change(screen.getByLabelText(/title/i), {
+    fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Binary Search" },
     });
-    fireEvent.change(screen.getByLabelText(/slug/i), {
+    fireEvent.change(screen.getByLabelText("Slug"), {
       target: { value: "binary-search" },
     });
-
-    const markdownBox =
-      screen.queryByLabelText(/markdown/i) ?? screen.queryByLabelText(/body/i);
-    if (markdownBox) {
-      fireEvent.change(markdownBox, { target: { value: "# Binary Search" } });
-    }
+    fireEvent.change(screen.getByLabelText("Markdown"), {
+      target: { value: "# Binary Search" },
+    });
 
     fireEvent.click(
       screen.getByRole("button", { name: /save|create|submit/i }),
@@ -293,23 +292,18 @@ describe("AdminResourcesPage", () => {
     await screen.findByText("Big-O Guide");
 
     fireEvent.click(screen.getByRole("button", { name: /new resource/i }));
-    fireEvent.change(screen.getByLabelText(/title/i), {
+    fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Duplicate" },
     });
-    fireEvent.change(screen.getByLabelText(/slug/i), {
+    fireEvent.change(screen.getByLabelText("Slug"), {
       target: { value: "big-o-guide" },
     });
-
-    const kindSelect = screen.queryByLabelText(/kind/i);
-    if (kindSelect) {
-      fireEvent.change(kindSelect, { target: { value: "TABLE" } });
-    }
-
-    const markdownBox =
-      screen.queryByLabelText(/markdown/i) ?? screen.queryByLabelText(/body/i);
-    if (markdownBox) {
-      fireEvent.change(markdownBox, { target: { value: "# Duplicate" } });
-    }
+    fireEvent.change(screen.getByLabelText("Kind"), {
+      target: { value: "TABLE" },
+    });
+    fireEvent.change(screen.getByLabelText("Markdown"), {
+      target: { value: "# Duplicate" },
+    });
 
     fireEvent.click(
       screen.getByRole("button", { name: /save|create|submit/i }),
@@ -338,17 +332,15 @@ describe("AdminResourcesPage", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /^edit$/i }));
 
-    const slugInput = screen.getByLabelText(/slug/i) as HTMLInputElement;
-    expect(slugInput.readOnly || slugInput.hasAttribute("readonly")).toBe(true);
+    const slugInput = screen.getByLabelText("Slug") as HTMLInputElement;
+    expect(slugInput.readOnly).toBe(true);
 
-    fireEvent.change(screen.getByLabelText(/title/i), {
+    fireEvent.change(screen.getByLabelText("Title"), {
       target: { value: "Updated Big-O Guide" },
     });
-
-    const categorySelect = screen.queryByLabelText(/category/i);
-    if (categorySelect) {
-      fireEvent.change(categorySelect, { target: { value: "cat-algo" } });
-    }
+    fireEvent.change(screen.getByLabelText("Category"), {
+      target: { value: "cat-algo" },
+    });
 
     fireEvent.click(
       screen.getByRole("button", { name: /save|update|submit/i }),
@@ -420,9 +412,9 @@ describe("AdminResourcesPage", () => {
     renderPage();
     fireEvent.click(screen.getByRole("button", { name: /new resource/i }));
 
-    const markdownBox =
-      screen.getByLabelText(/markdown/i) ?? screen.getByLabelText(/body/i);
-    fireEvent.change(markdownBox, { target: { value: "# Hello" } });
+    fireEvent.change(screen.getByLabelText("Markdown"), {
+      target: { value: "# Hello" },
+    });
 
     const previewRegion = screen.getByRole("region", { name: /preview/i });
     const heading = within(previewRegion).getByRole("heading", {

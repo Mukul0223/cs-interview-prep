@@ -179,7 +179,7 @@ export function ResourceForm({
         </SelectField>
       </div>
 
-      <div className="grid gap-4 lg:grid-cols-2">
+      <div className="grid gap-4 xl:grid-cols-2">
         <TextAreaField
           label="Markdown"
           rows={12}
@@ -222,8 +222,8 @@ export function ResourceForm({
               ? "Creating..."
               : "Saving..."
             : mode === "create"
-              ? "Create Resource"
-              : "Save Changes"}
+              ? "Create resource"
+              : "Save changes"}
         </Button>
 
         <Button disabled={isPending} onClick={onCancel}>

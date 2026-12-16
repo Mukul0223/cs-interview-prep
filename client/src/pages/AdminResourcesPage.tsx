@@ -170,7 +170,7 @@ export function AdminResourcesPage() {
   const busyId = update.isPending ? (update.variables?.id ?? null) : null;
 
   return (
-    <div className="max-w-4xl">
+    <div>
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold">Resources</h1>
         <Button

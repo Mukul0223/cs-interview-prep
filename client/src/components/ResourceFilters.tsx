@@ -1,4 +1,4 @@
-import { RESOURCE_KINDS, type ResourceKind } from "../api/adminResources";
+import { RESOURCE_KINDS } from "../api/adminResources";
 import type { AdminCategory } from "../api/adminCategories";
 import { SelectField } from "./SelectField";
 
@@ -24,7 +24,7 @@ export function ResourceFilters({
   return (
     <div className="flex flex-wrap items-end gap-4">
       <SelectField
-        label="Category"
+        label="Filter by category"
         value={category}
         onChange={(e) => onCategoryChange(e.target.value)}
       >
@@ -38,20 +38,20 @@ export function ResourceFilters({
       </SelectField>
 
       <SelectField
-        label="Kind"
+        label="Filter by kind"
         value={kind}
         onChange={(e) => onKindChange(e.target.value)}
       >
         <option value="">All</option>
         {RESOURCE_KINDS.map(({ value, label }) => (
-          <option key={value} value={value as ResourceKind}>
+          <option key={value} value={value}>
             {label}
           </option>
         ))}
       </SelectField>
 
       <SelectField
-        label="Status"
+        label="Filter by status"
         value={status}
         onChange={(e) => onStatusChange(e.target.value)}
       >
