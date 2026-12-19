@@ -31,7 +31,6 @@ describe("Runs API Test", () => {
 
     expect(res.status).toBe(201);
 
-    // Check run shape
     expect(res.body.run).toMatchObject({
       status: "IN_PROGRESS",
       score: 0,
@@ -112,8 +111,10 @@ describe("Runs API Test", () => {
     });
 
     const player1 = await loginTestUser();
-    const player2 = await loginTestUser(); // adjust if loginTestUser takes an email to make a second user
-
+    const player2 = await loginTestUser({
+      email: "player2@example.com",
+      password: "password12345",
+    });
     // 1. Player 1 starts a run in Category A (will be abandoned)
     const oldRunRes = await request(app)
       .post(PUBLIC_URL)
@@ -184,7 +185,7 @@ describe("Runs API Test", () => {
       .send({ categoryId: category.id });
 
     expect(res.status).toBe(409);
-    expect(res.body.error?.code ?? res.body.code).toBe("NO_ACTIVE_QUESTIONS");
+    expect(res.body.error.code).toBe("NO_ACTIVE_QUESTIONS");
 
     // Existing run must still be IN_PROGRESS
     const existingRun = await prisma.quizRun.findUnique({
@@ -227,7 +228,9 @@ describe("Runs API Test", () => {
       .set("Authorization", `Bearer ${accessToken}`)
       .send({});
     expect(missingRes.status).toBe(400);
-    expect(JSON.stringify(missingRes.body)).toContain("categoryId");
+    expect(
+      missingRes.body.error.details.map((d: { field: string }) => d.field),
+    ).toContain("categoryId");
 
     // Non-UUID categoryId
     const invalidRes = await request(app)
@@ -235,7 +238,9 @@ describe("Runs API Test", () => {
       .set("Authorization", `Bearer ${accessToken}`)
       .send({ categoryId: "not-a-uuid" });
     expect(invalidRes.status).toBe(400);
-    expect(JSON.stringify(invalidRes.body)).toContain("categoryId");
+    expect(
+      invalidRes.body.error.details.map((d: { field: string }) => d.field),
+    ).toContain("categoryId");
 
     // Extra field
     const extraRes = await request(app)

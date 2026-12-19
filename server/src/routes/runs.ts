@@ -13,7 +13,7 @@ router.post("/", validate(startRunSchema), async (req, res) => {
   if (!userId) {
     throw unauthenticated();
   }
-  const result = await startRun(userId, req.body.categoryId);
+  const result = await startRun(req.auth?.userId!, req.body.categoryId);
   res.status(201).json(result);
 });
 

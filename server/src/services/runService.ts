@@ -27,8 +27,7 @@ export async function pickRandomQuestionId(
   if (questionsIds.length === 0) {
     return null;
   }
-  let id = questionsIds[Math.floor(Math.random() * questionsIds.length)].id;
-  return id;
+  return questionsIds[Math.floor(Math.random() * questionsIds.length)].id;
 }
 
 export async function startRun(userId: string, categoryId: string) {
