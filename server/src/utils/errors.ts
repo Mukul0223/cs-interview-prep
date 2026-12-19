@@ -47,3 +47,10 @@ export const questionHasAnswers = () =>
     "QUESTION_HAS_ANSWERS",
     "This question already has recorded answers. Deactivate it and create a new one instead.",
   );
+
+export const noActiveQuestions = () =>
+  new ApiError(
+    409,
+    "NO_ACTIVE_QUESTIONS",
+    "This category has no questions yet.",
+  );

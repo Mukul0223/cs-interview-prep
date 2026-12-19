@@ -212,4 +212,41 @@ export async function createTestResource(
   });
 }
 
+export async function createTestCategoryWithQuestions({
+  active = 0,
+  inactive = 0,
+}: {
+  active?: number;
+  inactive?: number;
+} = {}) {
+  const category = await createTestCategory();
+
+  const makeOptions = () => [
+    { text: "Option A", isCorrect: true, position: 0 },
+    { text: "Option B", isCorrect: false, position: 1 },
+    { text: "Option C", isCorrect: false, position: 2 },
+    { text: "Option D", isCorrect: false, position: 3 },
+  ];
+
+  const activeQuestions = [];
+  for (let i = 0; i < active; i++) {
+    const q = await createTestQuestion(category.id, {
+      isActive: true,
+      options: makeOptions(),
+    });
+    activeQuestions.push(q);
+  }
+
+  const inactiveQuestions = [];
+  for (let i = 0; i < inactive; i++) {
+    const q = await createTestQuestion(category.id, {
+      isActive: false,
+      options: makeOptions(),
+    });
+    inactiveQuestions.push(q);
+  }
+
+  return { category, activeQuestions, inactiveQuestions };
+}
+
 export { prisma };
